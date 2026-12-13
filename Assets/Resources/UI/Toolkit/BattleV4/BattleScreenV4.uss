@@ -1,0 +1,45 @@
+.battle-screen-v4 { position: relative; width: 750px; height: 1334px; overflow: hidden; background-color: #26334b; }
+.battle-screen-background { position: absolute; left: -46px; top: 0; width: 834px; height: 1334px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/00_BattleScreenBackground.png"); -unity-background-scale-mode: stretch-to-fill; }
+.pinball-board-frame { position: absolute; left: 25px; top: 54px; width: 701px; height: 1088px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/01_PinballBoardFrame.png"); -unity-background-scale-mode: stretch-to-fill; }
+.launcher-channel-background { position: absolute; left: 676px; top: 965px; width: 50px; height: 177px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/03_LauncherChannelBackground.png"); -unity-background-scale-mode: stretch-to-fill; }
+.v4-board-render { position: absolute; left: 24px; top: 66px; width: 711px; height: 1076px; overflow: hidden; }
+.top-hud { position: absolute; left: 0; top: 0; width: 750px; height: 132px; }
+.attack-countdown-track { position: absolute; left: 266px; top: 90px; width: 201px; height: 8px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/43_AttackCountdownTrack.png"); }
+.attack-countdown-step { position: absolute; width: 25px; height: 25px; -unity-background-scale-mode: stretch-to-fill; }
+.step-01 { left: 259px; top: 81px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/39_AttackCountdownStep_01.png"); }
+.step-02 { left: 308px; top: 81px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/40_AttackCountdownStep_02.png"); }
+.step-03 { left: 356px; top: 81px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/41_AttackCountdownStep_03.png"); }
+.step-04 { left: 405px; top: 81px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/42_AttackCountdownStep_04.png"); }
+.attack-countdown-sword { position: absolute; left: 453px; top: 66px; width: 43px; height: 53px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/44_AttackCountdownSwordIcon.png"); }
+.gold-counter { position: absolute; left: 42px; top: 67px; width: 150px; height: 52px; }
+.gold-counter-background { position: absolute; left: 21px; top: 8px; width: 129px; height: 37px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/62_GoldCounterBackground.png"); }
+.gold-counter-icon { position: absolute; left: 0; top: 0; width: 50px; height: 52px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/63_GoldCounterIcon.png"); }
+.gold-counter-text { position: absolute; left: 52px; top: 6px; width: 86px; height: 38px; color: #fff6b7; font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-width: 3px; -unity-text-outline-color: #503c28; }
+.ammo-reserve-slot { position: absolute; left: 681px; top: 902px; width: 40px; height: 49px; }
+.ammo-reserve-slot-background { position: absolute; left: 0; right: 0; top: 0; bottom: 0; transform-origin: 50% 100%; transition-property: scale; transition-duration: 0.12s; transition-timing-function: ease-out; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/35_AmmoReserveSlotBackground.png"); }
+.ammo-reserve-stack { position: absolute; left: 6px; right: 6px; bottom: 9px; flex-direction: column-reverse; align-items: flex-start; }
+.ammo-reserve-marble { display: none; width: 26.6px; height: 26.6px; flex-shrink: 0; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/LauncherLoadedMarble.png"); -unity-background-scale-mode: scale-to-fit; }
+.ammo-reserve-marble.stagger-right { align-self: flex-end; }
+.launch-button { position: absolute; left: 170px; top: 1182px; width: 347px; height: 99px; border-width: 0; background-color: transparent; }
+.launch-button-background { position: absolute; left: 0; top: 0; width: 347px; height: 99px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/36_LaunchButtonBackground.png"); -unity-background-scale-mode: stretch-to-fill; }
+.launch-button-text { position: absolute; left: 123px; top: 26px; width: 105px; height: 46px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/37_LaunchButtonText.png"); }
+.launch-charge-overlay { display: none; -unity-background-image-tint-color: black; opacity: 0.4; }
+.is-launch-charging .launch-charge-overlay { display: flex; }
+.is-launch-charging .ammo-reserve-slot-background { transition-duration: 0s; }
+.card-reward-button-card { position: absolute; left: 614px; top: 1167px; width: 111px; height: 126px; opacity: .3; }
+.card-reward-button-art { position: absolute; left: 0; top: 0; width: 111px; height: 126px; background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/38_AmmoAndCardControlsGroup.png"); -unity-background-scale-mode: stretch-to-fill; }
+.card-charge-text { position: absolute; left: 0; top: 91px; width: 107px; height: 28px; color: white; font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-width: 3px; -unity-text-outline-color: #2d3c45; }
+.card-reward-button-card.is-card-ready { scale: 1.06 1.06; }
+.card-reward-overlay { position: absolute; left: 0; top: 0; width: 750px; height: 1334px; background-color: rgba(24, 24, 54, .82); justify-content: center; align-items: center; display: none; }
+.card-reward-panel { width: 590px; padding: 34px; -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK"); background-color: #3b3573; border-width: 5px; border-color: #f9e397; border-radius: 28px; align-items: stretch; }
+.card-reward-title { height: 84px; color: #ffffff; font-size: 42px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-width: 4px; -unity-text-outline-color: #292536; }
+.v4-card-choice { height: 164px; margin-top: 18px; white-space: normal; color: #2c2748; font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; background-color: #f8e9b2; border-width: 4px; border-color: #e5a44e; border-radius: 18px; }
+
+.v4-monster-damage-popup { position: absolute; width: 64px; height: 34px; font-size: 24px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-color: #262435; -unity-text-outline-width: 2px; }
+
+.level-progress-lit { background-image: url("project://database/Assets/Resources/UI/Battle/V4/Layers/45_AttackCountdownCurrentStep.png"); }
+.level-progress-complete { opacity: 0.70; }
+.level-progress-current { scale: 1.08 1.08; }
+.level-progress-future-boss { opacity: 0.47; }
+
+.launch-button-text-english { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: #304034; font-size: 38px; -unity-font-style: bold; -unity-text-align: middle-center; }

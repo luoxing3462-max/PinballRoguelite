@@ -20,6 +20,7 @@ MonoBehaviour:
   playerCharacter: {fileID: 21300000, guid: adf511c03c862084d9c0561db639c57d, type: 3}
   playerWeapon: {fileID: 21300000, guid: 5acd214e752e8b34e83fc1e1c27a62e4, type: 3}
   enemyCharacter: {fileID: 21300000, guid: 4a4b2a1f73b3e224b8bfff34336870ed, type: 3}
+  defenseVolleyProjectile: {fileID: 21300000, guid: 3c42e2f51a904bd28b2bb6b40d55ca9f, type: 3}
   playerInfoBack: {fileID: 21300000, guid: 2bb4c64e0734031449195fe80d3de977, type: 3}
   playerAvatar: {fileID: 21300000, guid: d14b3ab91112faf4b87fb689e2d2de7f, type: 3}
   playerHealthBack: {fileID: 21300000, guid: 5fc7bb1c45cc3a24ca8a479c4b712278, type: 3}
@@ -30,16 +31,46 @@ MonoBehaviour:
   enemyHealthFill: {fileID: 21300000, guid: 49471813e9bfae444b65f1720d46d06a, type: 3}
   damageBack: {fileID: 21300000, guid: cb0b53db01d0634419024b33e112a2f3, type: 3}
   damageTitle: {fileID: 21300000, guid: e9ffb4915780f2b41b9d3ab4563a5e60, type: 3}
+  enemyAttackIcon: {fileID: 21300000, guid: 9c1dbb095da0e274186203bdf168e868, type: 3}
+  attackCountdownBackground: {fileID: 21300000, guid: dad9c83b8a252e647907bba1e7d96cbd, type: 3}
+  attackCountdownTrack: {fileID: 21300000, guid: 868a6893584f3d44dba66f0f1c105c32, type: 3}
+  currentStepIndicator: {fileID: 21300000, guid: 68b3a9dad3407bb46a47bad1798b14e0, type: 3}
+  attackStepNode: {fileID: 21300000, guid: a75073a99b5b6214cac9a9b6658c7e86, type: 3}
   normalPeg: {fileID: 21300000, guid: 3e08cc68246711f45bd6e542d51c60a6, type: 3}
+  explosionPeg: {fileID: 21300000, guid: ecc5ee44639ca724ca728a62a421da14, type: 3}
+  lightningPeg: {fileID: 21300000, guid: bf38847c4b538a44fa22dc235036d6bf, type: 3}
+  burnPeg: {fileID: 21300000, guid: 2f6f646de43b104488ae31527bc38621, type: 3}
+  lifestealPeg: {fileID: 21300000, guid: dab880d6747767245905961a6b6066e9, type: 3}
+  slopePegLeft: {fileID: 21300000, guid: f1b1053b3ecb6284aa659df51e7e227b, type: 3}
+  slopePegRight: {fileID: 21300000, guid: 3e17828d6ff070d4e84e7ac983992245, type: 3}
   slotDivider: {fileID: 21300000, guid: 78a362f83c6b9aa4db7d7499600d6c92, type: 3}
   starSlot: {fileID: 21300000, guid: 4dc92099e7aa4f14485f41282e601299, type: 3}
+  slotX0: {fileID: 21300000, guid: ae3731c32c4fbbf48950b9db7038c191, type: 3}
+  slotX1: {fileID: 21300000, guid: c17d9f8edd3fb6545bd2bbff5401bb72, type: 3}
+  slotX2: {fileID: 21300000, guid: cbfbcf51ebabe124b8aabcccb336ae80, type: 3}
+  slotX3: {fileID: 21300000, guid: 8c09a03734705764d85354dab963904b, type: 3}
   launcherSpring: {fileID: 21300000, guid: 0ae302a1798a0204dbbc45b0862bfe83, type: 3}
   launcherSpringCap: {fileID: 21300000, guid: aefcf7e7005d9d74cbf89ab08d260377, type: 3}
   launcherLoadedMarble: {fileID: 21300000, guid: 79b12b3a13211a34e982aed5db6ea889, type: 3}
   normalButton: {fileID: 21300000, guid: 0c65fc6dcac167c46a2721c862b49715, type: 3}
+  normalButtonPressed: {fileID: 21300000, guid: b7d0beec46934313a4e7d0a6cf65f141, type: 3}
   normalButtonIcon: {fileID: 21300000, guid: 5758f340e8b50484ba5879e4230224f2, type: 3}
   splitButton: {fileID: 21300000, guid: 2f0b4f2e2c702ca469d2a81a6a6f6f35, type: 3}
+  splitButtonPressed: {fileID: 21300000, guid: f3c68d1b5e284e0d8aa2e3c4774b4ce0, type: 3}
   splitButtonIcon: {fileID: 21300000, guid: 9d515dbac4b80bc4993c625590159d28, type: 3}
   launchButton: {fileID: 21300000, guid: cca70e8346c951c49b32f2f9beccb998, type: 3}
+  launchButtonPressed: {fileID: 21300000, guid: a9e20f4d0d5141c7b71ce50a98579fc8, type: 3}
   launchButtonIcon: {fileID: 21300000, guid: e0886585e383022469b5fe09dd723281, type: 3}
   launchButtonDecoration: {fileID: 21300000, guid: 1717e07f3d4b9d94d9391f2624c34bb1, type: 3}
+  battleBottomPanelBackground: {fileID: 21300000, guid: 4b355e5af6235bb4aa77cfb17c4856a5, type: 3}
+  currentMarbleDisplayBackground: {fileID: 21300000, guid: 22142971db00f57478b70f96e6264b11, type: 3}
+  launchButtonBackground: {fileID: 21300000, guid: 57f7e3068168a264ab723df3f64a92ef, type: 3}
+  launchButtonPressedBackground: {fileID: 21300000, guid: 8720a1947ab29f0439486cda1360c167, type: 3}
+  switchMarbleButtonBackground: {fileID: 21300000, guid: 8fb2ecb58709d0643953416e0190ed97, type: 3}
+  switchMarbleButtonIcon: {fileID: 21300000, guid: 5d8098599864b414d825c08487277b89, type: 3}
+  normalMarbleIcon: {fileID: 21300000, guid: f1da48a80de29704d8d71ec5f7fd54a5, type: 3}
+  splitMarbleIcon: {fileID: 21300000, guid: 733387ea614ce4c45b15d90d0d004d1d, type: 3}
+  gravityMarbleIcon: {fileID: 21300000, guid: 8a8d28ed30cbdc545ab48b0c0b4a9712, type: 3}
+  pierceMarbleIcon: {fileID: 21300000, guid: c7da01f94d8e9fe49885dcc62d5a9ec2, type: 3}
+  bounceMarbleIcon: {fileID: 21300000, guid: b45b7336da672854b9f988c82b9fbbf9, type: 3}
+  luckyMarbleIcon: {fileID: 21300000, guid: f1b443e9a55907f4a9d58762ab6a2390, type: 3}

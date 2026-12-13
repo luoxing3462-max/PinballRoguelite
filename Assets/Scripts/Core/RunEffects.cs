@@ -17,11 +17,12 @@ namespace PinballRoguelite
     public sealed class RunEffects
     {
         public const int StartingHealth = 100;
-        public const int MaximumExtraSplitChildren = 2;
         public const float MaximumCollisionBonus = 4f;
         public int CurrentHealth { get; private set; } = StartingHealth;
         public int MaximumHealth { get; private set; } = StartingHealth;
         public int Coins { get; private set; }
+        public int V4Ammo { get; private set; }
+        public bool HasV4AmmoInventory { get; private set; }
         public float CollisionBonus { get; private set; }
         public int ExtraSplitChildren { get; private set; }
         public float ExitMultiplierBonus { get; private set; }
@@ -36,12 +37,20 @@ namespace PinballRoguelite
 
         public void Reset()
         {
-            CurrentHealth = StartingHealth; MaximumHealth = StartingHealth; Coins = 0; CollisionBonus = 0;
+            CurrentHealth = StartingHealth; MaximumHealth = StartingHealth; Coins = 0; V4Ammo = 0; HasV4AmmoInventory = false; CollisionBonus = 0;
             ExtraSplitChildren = 0; ExitMultiplierBonus = 0f; ShotBonus = 0; PermanentDamageBonus = 0f;
             NextAttackBonus = 0f; EnemyDamageMultiplier = 1f; DangerousSplit = false; LastApplied = "无";
         }
 
         public void Heal(int amount) => CurrentHealth = Mathf.Min(MaximumHealth, CurrentHealth + Mathf.Max(0, amount));
+        public void AddCoins(int amount) => Coins += Mathf.Max(0, amount);
+        public void InitializeV4Ammo(int startingAmmo)
+        {
+            if (HasV4AmmoInventory) return;
+            V4Ammo = Mathf.Max(0, startingAmmo);
+            HasV4AmmoInventory = true;
+        }
+        public void SetV4Ammo(int amount) { V4Ammo = Mathf.Max(0, amount); HasV4AmmoInventory = true; }
         public void TakeDamage(int amount) => CurrentHealth = Mathf.Max(0, CurrentHealth - Mathf.Max(0, amount));
         public void SyncHealth(int health) => CurrentHealth = Mathf.Clamp(health, 0, MaximumHealth);
         public float ModifyExitMultiplier(float multiplier) => multiplier <= 0f ? 0f : multiplier + ExitMultiplierBonus;
@@ -59,7 +68,7 @@ namespace PinballRoguelite
             {
                 case RunEffectId.AttackUp: PermanentDamageBonus = Mathf.Min(CombatBalanceConfig.MaximumPermanentDamageBonus, PermanentDamageBonus + .10f); break;
                 case RunEffectId.CollisionUp: CollisionBonus = Mathf.Min(MaximumCollisionBonus, CollisionBonus + .5f); break;
-                case RunEffectId.SplitUp: ExtraSplitChildren = Mathf.Min(MaximumExtraSplitChildren, ExtraSplitChildren + 1); break;
+                case RunEffectId.SplitUp: ExtraSplitChildren++; break;
                 case RunEffectId.MultiplierUp: ExitMultiplierBonus = Mathf.Min(CombatBalanceConfig.MaximumExitMultiplierBonus, ExitMultiplierBonus + .15f); break;
                 case RunEffectId.ShotUp: ShotBonus++; break;
                 case RunEffectId.Heal: Heal(20); break;
@@ -67,7 +76,7 @@ namespace PinballRoguelite
                 case RunEffectId.BlessCollision: CollisionBonus = Mathf.Min(MaximumCollisionBonus, CollisionBonus + .5f); break;
                 case RunEffectId.BlessRepair: Heal(25); break;
                 case RunEffectId.CurseOverload: PermanentDamageBonus = Mathf.Min(CombatBalanceConfig.MaximumPermanentDamageBonus, PermanentDamageBonus + .25f); MaximumHealth = Mathf.Max(1, MaximumHealth - 15); CurrentHealth = Mathf.Min(CurrentHealth, MaximumHealth); break;
-                case RunEffectId.CurseSplit: ExtraSplitChildren = Mathf.Min(MaximumExtraSplitChildren, ExtraSplitChildren + 1); DangerousSplit = true; break;
+                case RunEffectId.CurseSplit: ExtraSplitChildren++; DangerousSplit = true; break;
                 case RunEffectId.CurseUnstable: ExitMultiplierBonus = Mathf.Min(CombatBalanceConfig.MaximumExitMultiplierBonus, ExitMultiplierBonus + .25f); EnemyDamageMultiplier += .20f; break;
                 case RunEffectId.StarCoins: Coins += 12; break;
                 case RunEffectId.StarNextAttack: NextAttackBonus = Mathf.Max(NextAttackBonus, CombatBalanceConfig.NextAttackBonus); break;
@@ -84,7 +93,7 @@ namespace PinballRoguelite
             {
                 case RunEffectId.AttackUp: return new EffectOffer(id, "攻击强化", "最终攻击伤害 +10%");
                 case RunEffectId.CollisionUp: return new EffectOffer(id, "碰撞强化", "每次有效碰撞基础攻击 +0.5");
-                case RunEffectId.SplitUp: return new EffectOffer(id, "分裂强化", "分裂弹珠额外产生 1 颗子珠（上限 2）");
+                case RunEffectId.SplitUp: return new EffectOffer(id, "分裂强化", "分裂弹珠额外产生 1 颗子珠");
                 case RunEffectId.MultiplierUp: return new EffectOffer(id, "倍率强化", "普通出口倍率 +0.15");
                 case RunEffectId.ShotUp: return new EffectOffer(id, "发射强化", "每关最大发射次数 +1");
                 case RunEffectId.Heal: return new EffectOffer(id, "生命恢复", "立即恢复 20 HP");
@@ -105,16 +114,6 @@ namespace PinballRoguelite
             var pool = new List<RunEffectId> { RunEffectId.AttackUp, RunEffectId.CollisionUp, RunEffectId.SplitUp, RunEffectId.MultiplierUp, RunEffectId.ShotUp, RunEffectId.Heal };
             if (elite) { pool.Add(RunEffectId.AttackUp); pool.Add(RunEffectId.SplitUp); }
             return Pick(pool, 3, seed);
-        }
-
-        public static List<EffectOffer> ChooseEvent(int seed)
-        {
-            return Pick(new List<RunEffectId> { RunEffectId.BlessAttack, RunEffectId.BlessCollision, RunEffectId.BlessRepair, RunEffectId.CurseOverload, RunEffectId.CurseSplit, RunEffectId.CurseUnstable }, 2 + Mathf.Abs(seed % 2), seed);
-        }
-
-        public static EffectOffer ChooseStarReward(int seed)
-        {
-            return Pick(new List<RunEffectId> { RunEffectId.StarCoins, RunEffectId.StarNextAttack, RunEffectId.StarCollision }, 1, seed)[0];
         }
 
         private static List<EffectOffer> Pick(List<RunEffectId> pool, int count, int seed)

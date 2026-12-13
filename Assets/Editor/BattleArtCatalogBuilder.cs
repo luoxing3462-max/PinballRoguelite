@@ -12,7 +12,7 @@ namespace PinballRoguelite.Editor
     {
         private const string CatalogPath = "Assets/Resources/UI/Battle/BattleArtCatalog.asset";
 
-        [MenuItem("Pinball Roguelite/UI/Import Battle Art And Rebuild Gameplay UI")]
+        [MenuItem("Pinball Roguelite/UI/Import Battle Art And Rebuild Battle UI")]
         public static void ImportAndRebuild()
         {
             ConfigureSpriteImporters();
@@ -20,7 +20,17 @@ namespace PinballRoguelite.Editor
             EnsureCatalog();
             GameplayUiPrefabBuilder.Rebuild();
             AssetDatabase.SaveAssets();
-            Debug.Log("PINBALL BATTLE ART PASS: sprite imports, catalog, and GameplayUI prefab are ready.");
+            Debug.Log("PINBALL BATTLE ART PASS: sprite imports, catalog, and BattleUI prefab are ready.");
+        }
+
+        [MenuItem("Pinball Roguelite/UI/Refresh Battle Art Catalog")]
+        public static void RefreshCatalog()
+        {
+            ConfigureSpriteImporters();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            EnsureCatalog();
+            AssetDatabase.SaveAssets();
+            Debug.Log("PINBALL BATTLE ART CATALOG: PSD-derived sprite references refreshed.");
         }
 
         public static BattleArtCatalog EnsureCatalog()
@@ -56,9 +66,24 @@ namespace PinballRoguelite.Editor
             SetSprite(serialized, "enemyHealthFill", "Assets/Art/UI/Battle/HUD/ui_battle_hud_enemy_hp_fill.png");
             SetSprite(serialized, "damageBack", "Assets/Art/UI/Battle/HUD/ui_battle_damage_back.png");
             SetSprite(serialized, "damageTitle", "Assets/Art/UI/Battle/HUD/ui_battle_damage_title.png");
+            SetSprite(serialized, "enemyAttackIcon", "Assets/Art/UI/Battle/HUD/ui_battle_enemy_attack_icon.png");
+            SetSprite(serialized, "attackCountdownBackground", "Assets/Art/UI/Battle/HUD/ui_battle_attack_countdown_background.png");
+            SetSprite(serialized, "attackCountdownTrack", "Assets/Art/UI/Battle/HUD/ui_battle_attack_countdown_track.png");
+            SetSprite(serialized, "currentStepIndicator", "Assets/Art/UI/Battle/HUD/ui_battle_current_step_indicator.png");
+            SetSprite(serialized, "attackStepNode", "Assets/Art/UI/Battle/HUD/ui_battle_attack_step_node.png");
             SetSprite(serialized, "normalPeg", "Assets/Art/UI/Battle/Pegs/ui_battle_peg_normal.png");
+            SetSprite(serialized, "explosionPeg", "Assets/Art/UI/Battle/Pegs/Triggers/ui_battle_peg_explosion.png");
+            SetSprite(serialized, "lightningPeg", "Assets/Art/UI/Battle/Pegs/Triggers/ui_battle_peg_lightning.png");
+            SetSprite(serialized, "burnPeg", "Assets/Art/UI/Battle/Pegs/Triggers/ui_battle_peg_burn.png");
+            SetSprite(serialized, "lifestealPeg", "Assets/Art/UI/Battle/Pegs/Triggers/ui_battle_peg_lifesteal.png");
+            SetSprite(serialized, "slopePegLeft", "Assets/Art/UI/Battle/Pegs/ui_battle_bumper_slope_left.png");
+            SetSprite(serialized, "slopePegRight", "Assets/Art/UI/Battle/Pegs/ui_battle_bumper_slope_right.png");
             SetSprite(serialized, "slotDivider", "Assets/Art/UI/Battle/Slots/ui_battle_slot_divider.png");
             SetSprite(serialized, "starSlot", "Assets/Art/UI/Battle/Slots/ui_battle_slot_star.png");
+            SetSprite(serialized, "slotX0", "Assets/Art/UI/Battle/Slots/ui_battle_slot_x0_reference.png");
+            SetSprite(serialized, "slotX1", "Assets/Art/UI/Battle/Slots/ui_battle_slot_x1_reference.png");
+            SetSprite(serialized, "slotX2", "Assets/Art/UI/Battle/Slots/ui_battle_slot_x2_reference.png");
+            SetSprite(serialized, "slotX3", "Assets/Art/UI/Battle/Slots/ui_battle_slot_x3_reference.png");
             SetSprite(serialized, "launcherSpring", "Assets/Art/UI/Battle/Launcher/ui_battle_launcher_spring.png");
             SetSprite(serialized, "launcherSpringCap", "Assets/Art/UI/Battle/Launcher/ui_battle_launcher_spring_cap.png");
             SetSprite(serialized, "launcherLoadedMarble", "Assets/Art/UI/Battle/Launcher/ui_battle_launcher_loaded_marble.png");
@@ -69,6 +94,20 @@ namespace PinballRoguelite.Editor
             SetSprite(serialized, "launchButton", "Assets/Art/UI/Battle/Controls/ui_battle_button_launch.png");
             SetSprite(serialized, "launchButtonIcon", "Assets/Art/UI/Battle/Controls/ui_battle_icon_launch.png");
             SetSprite(serialized, "launchButtonDecoration", "Assets/Art/UI/Battle/Controls/ui_battle_button_launch_baked_label_reference.png");
+            // The PSD is kept as the editable source. These are its exported named
+            // layers, so UI Toolkit can bind them independently at runtime.
+            SetSprite(serialized, "battleBottomPanelBackground", "Assets/Art/UI/Battle/Controls/V3/Extracted/BattleBottomPanelBackground.png");
+            SetSprite(serialized, "currentMarbleDisplayBackground", "Assets/Art/UI/Battle/Controls/V3/Extracted/CurrentMarbleDisplayBackground.png");
+            SetSprite(serialized, "launchButtonBackground", "Assets/Art/UI/Battle/Controls/V3/Extracted/LaunchButtonBackground.png");
+            SetSprite(serialized, "launchButtonPressedBackground", "Assets/Art/UI/Battle/Controls/V3/Extracted/LaunchButtonPressedBackground.png");
+            SetSprite(serialized, "switchMarbleButtonBackground", "Assets/Art/UI/Battle/Controls/V3/Extracted/SwitchMarbleButtonBackground.png");
+            SetSprite(serialized, "switchMarbleButtonIcon", "Assets/Art/UI/Battle/Controls/V3/Extracted/SwitchMarbleButtonIcon.png");
+            SetSprite(serialized, "normalMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_normal.png");
+            SetSprite(serialized, "splitMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_split.png");
+            SetSprite(serialized, "gravityMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_gravity.png");
+            SetSprite(serialized, "pierceMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_pierce.png");
+            SetSprite(serialized, "bounceMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_bounce.png");
+            SetSprite(serialized, "luckyMarbleIcon", "Assets/Art/UI/MarbleSelection/Icons/ui_marble_icon_lucky.png");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(catalog);
             return catalog;

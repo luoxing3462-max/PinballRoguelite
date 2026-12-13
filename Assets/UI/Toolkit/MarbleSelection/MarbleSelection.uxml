@@ -6,8 +6,8 @@
         <ui:VisualElement name="marble-selection-artboard" class="marble-selection-artboard">
             <ui:VisualElement name="background-art" picking-mode="Ignore" class="background-art" style="background-image: url(&quot;project://database/Assets/Art/UI/MarbleSelection/Backgrounds/ui_marble_selection_background.png?fileID=21300000&amp;guid=c708f52ea6db0c146a1a4b899527658a&amp;type=3#ui_marble_selection_background&quot;);"/>
             <ui:VisualElement name="title-art" picking-mode="Ignore" class="title-art" style="background-image: url(&quot;project://database/Assets/Art/UI/MarbleSelection/Decorations/ui_marble_selection_title.png?fileID=21300000&amp;guid=9857e328736c99747b1a6b644c9f6cb4&amp;type=3#ui_marble_selection_title&quot;);"/>
-            <ui:VisualElement name="instruction-panel-art" picking-mode="Ignore" class="instruction-panel-art" style="background-image: url(&quot;project://database/Assets/Art/UI/MarbleSelection/Decorations/ui_marble_selection_instruction_panel.png?fileID=21300000&amp;guid=4601c65d92ce54c47b1ab35a18c258f4&amp;type=3#ui_marble_selection_instruction_panel&quot;);"/>
-            <ui:Label name="selection-count" text="请选择 2 种弹珠（0 / 2）" picking-mode="Ignore" class="selection-count"/>
+            <ui:VisualElement name="instruction-panel-art" picking-mode="Ignore" class="instruction-panel-art" style="background-image: url(&quot;project://database/Assets/Art/UI/MarbleSelection/Decorations/ui_marble_selection_instruction_panel.png?fileID=21300000&amp;guid=4601c65d92ce54c47b1ab35a18c258f4&amp;type=3#ui_marble_selection_instruction_panel&quot;); color: rgb(0, 0, 0);"/>
+            <ui:Label name="selection-count" text="请选择 2 种弹珠（0 / 2）" picking-mode="Ignore" class="selection-count" style="color: rgb(84, 58, 58); -unity-font-style: normal; font-size: 32px; height: 32px;"/>
             <ui:VisualElement name="marble-card-container" class="marble-card-container">
                 <ui:Instance template="MarbleCard" name="preview-normal" class="preview-card preview-normal"/>
                 <ui:Instance template="MarbleCard" name="preview-split" class="preview-card preview-split"/>

@@ -29,3 +29,4 @@ Thumbs.db
 
 # Locally downloaded Codex skills and their nested repositories are not game source.
 /Tools/External/
+/Tools/psd-tools/

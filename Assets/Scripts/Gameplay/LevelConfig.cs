@@ -13,7 +13,7 @@ namespace PinballRoguelite
         public int EnemyDamageMinimum;
         public int EnemyDamageMaximum;
 
-        public static LevelConfig For(MapNodeType type)
+        public static LevelConfig For(BattleLevelType type)
         {
             return CombatBalanceConfig.CreateLevel(type, 0, 2);
         }

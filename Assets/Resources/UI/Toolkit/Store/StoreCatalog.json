@@ -1,0 +1,209 @@
+{
+  "homeEntryEnabled": true,
+  "storeAdsEnabled": true,
+  "battleAdsEnabled": true,
+  "storeAdGold": 30,
+  "storeAdsPerDay": 3,
+  "battleAdPercent": 50,
+  "products": [
+    {
+      "id": "starter_bundle_01",
+      "name": "新手礼包",
+      "englishName": "Starter Bundle",
+      "description": "200 永久金币和「新手弹珠」皮肤。",
+      "englishDescription": "200 permanent gold and a Starter Marble skin.",
+      "image": "UI/Toolkit/CardShop/Layers/Coin",
+      "referenceUsdCents": 99,
+      "once": true,
+      "enabled": true,
+      "reward": {
+        "gold": 200,
+        "cosmetics": [
+          "marble:starter"
+        ]
+      }
+    },
+    {
+      "id": "gold_pack_small",
+      "name": "小金币包",
+      "englishName": "Small Gold Pack",
+      "description": "200 永久金币。",
+      "englishDescription": "200 permanent gold.",
+      "image": "UI/Toolkit/CardShop/Layers/Coin",
+      "referenceUsdCents": 99,
+      "once": false,
+      "enabled": true,
+      "reward": {
+        "gold": 200
+      }
+    },
+    {
+      "id": "gold_pack_large",
+      "name": "大金币包",
+      "englishName": "Large Gold Pack",
+      "description": "650 永久金币。",
+      "englishDescription": "650 permanent gold.",
+      "image": "UI/Toolkit/CardShop/Layers/Coin",
+      "referenceUsdCents": 299,
+      "once": false,
+      "enabled": true,
+      "reward": {
+        "gold": 650
+      }
+    },
+    {
+      "id": "marble_skin_basic",
+      "name": "普通弹珠皮肤",
+      "englishName": "Classic Marble Skin",
+      "description": "永久解锁普通弹珠外观。",
+      "englishDescription": "Permanently unlocks the classic marble appearance.",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "referenceUsdCents": 99,
+      "once": true,
+      "enabled": true,
+      "reward": {
+        "cosmetics": [
+          "marble:basic"
+        ]
+      }
+    },
+    {
+      "id": "marble_skin_premium",
+      "name": "高级弹珠皮肤",
+      "englishName": "Premium Marble Skin",
+      "description": "永久解锁高级弹珠外观和专属拖尾权益。",
+      "englishDescription": "Permanently unlocks a premium marble appearance and trail entitlement.",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "referenceUsdCents": 299,
+      "once": true,
+      "enabled": true,
+      "reward": {
+        "cosmetics": [
+          "marble:premium",
+          "trail:premium"
+        ]
+      }
+    },
+    {
+      "id": "cosmetic_bundle_01",
+      "name": "主题外观套装",
+      "englishName": "Themed Cosmetic Set",
+      "description": "永久解锁主题弹珠、发射器和碰撞视觉特效。",
+      "englishDescription": "Permanently unlocks themed marble, launcher and collision effects.",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "referenceUsdCents": 499,
+      "once": true,
+      "enabled": true,
+      "reward": {
+        "cosmetics": [
+          "marble:theme_01",
+          "launcher:theme_01",
+          "impact:theme_01"
+        ]
+      }
+    }
+  ],
+  "checkIn": [
+    {
+      "gold": 20
+    },
+    {
+      "gold": 25
+    },
+    {
+      "gold": 30
+    },
+    {
+      "gold": 35
+    },
+    {
+      "gold": 40
+    },
+    {
+      "gold": 50
+    },
+    {
+      "gold": 0,
+      "label": "签到暖阳头像框",
+      "englishLabel": "Check-in Sunshine frame",
+      "cosmetics": [
+        "frame:checkin_gold"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "developer_event_01",
+      "name": "活动流程测试",
+      "englishName": "Event Flow Test",
+      "description": "用于测试活动发奖和重复领取保护。",
+      "englishDescription": "Tests event rewards and duplicate claim protection.",
+      "image": "UI/Toolkit/CardShop/Layers/Coin",
+      "startsUtc": "2020-01-01T00:00:00Z",
+      "endsUtc": "2100-01-01T00:00:00Z",
+      "reward": {
+        "gold": 10
+      },
+      "enabled": true,
+      "developmentOnly": true
+    }
+  ],
+  "appearances": [
+    {
+      "id": "marble:starter",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "marble:basic",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "marble:premium",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "trail:premium",
+      "image": "",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "marble:theme_01",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "launcher:theme_01",
+      "image": "",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "impact:theme_01",
+      "image": "",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    },
+    {
+      "id": "frame:checkin_gold",
+      "image": "",
+      "trailResource": "",
+      "launcherResource": "",
+      "collisionEffectResource": ""
+    }
+  ]
+}

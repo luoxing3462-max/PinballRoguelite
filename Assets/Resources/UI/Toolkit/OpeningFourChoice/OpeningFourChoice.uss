@@ -1,0 +1,39 @@
+.opening-four-choice { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
+.opening-four-choice-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.95); }
+.opening-four-choice-artboard { width: 750px; height: 1334px; flex-shrink: 0; }
+.opening-four-choice-card { position: absolute; width: 280px; height: 371px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.opening-four-choice-layer { position: absolute; -unity-background-scale-mode: stretch-to-fill; }
+#Card_Explosion { left: 75px; top: 223px; }
+#Card_Explosion_Background { left: 0px; top: 0px; width: 280px; height: 371px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Explosion_Background.png"); }
+#Card_Explosion_Icon { left: 124px; top: 65px; width: 32px; height: 32px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Explosion_Icon.png"); }
+
+#Card_Explosion_Divider { left: 46px; top: 240px; width: 189px; height: 4px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Explosion_Divider.png"); }
+#Card_Burn { left: 395px; top: 223px; }
+#Card_Burn_Background { left: 0px; top: 0px; width: 280px; height: 371px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Burn_Background.png"); }
+#Card_Burn_Icon { left: 124px; top: 65px; width: 32px; height: 32px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Burn_Icon.png"); }
+
+#Card_Burn_Divider { left: 46px; top: 240px; width: 189px; height: 4px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Burn_Divider.png"); }
+#Card_Lightning { left: 75px; top: 658px; }
+#Card_Lightning_Background { left: 0px; top: 0px; width: 280px; height: 371px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Lightning_Background.png"); }
+#Card_Lightning_Icon { left: 124px; top: 71px; width: 32px; height: 32px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Lightning_Icon.png"); }
+
+#Card_Lightning_Divider { left: 46px; top: 242px; width: 189px; height: 4px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Lightning_Divider.png"); }
+#Card_Charge { left: 395px; top: 658px; }
+#Card_Charge_Background { left: 0px; top: 0px; width: 280px; height: 371px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Charge_Background.png"); }
+#Card_Charge_Icon { left: 124px; top: 71px; width: 32px; height: 32px; background-image: url("project://database/Assets/Resources/UI/Toolkit/OpeningFourChoice/Layers/Card_Charge_Icon.png"); }
+
+.opening-four-choice-text {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    color: white;
+    -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK");
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-color: rgb(44, 34, 54);
+    -unity-text-outline-width: 2px;
+}
+.opening-four-choice-description { left: 32px; top: 116px; width: 216px; height: 101px; font-size: 23px; white-space: normal; }
+.opening-four-choice-damage { left: 62px; top: 266px; width: 156px; height: 34px; font-size: 29px; -unity-text-outline-width: 3px; }
+#Card_Lightning_Description, #Card_Charge_Description { top: 118px; }
+#Card_Lightning_DamageText { top: 268px; }

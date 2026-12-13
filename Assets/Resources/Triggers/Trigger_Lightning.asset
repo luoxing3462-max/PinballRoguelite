@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bc3964e8eb976d4e9bc57c5e975ff88, type: 3}
+  m_Name: Trigger_Lightning
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.TriggerDefinition
+  _id: 1
+  _displayName: "\u96F7\u7535\u67F1"
+  _description: "\u8FDE\u9501 3 \u6B21\uFF0C\u6BCF\u6B21 2 \u70B9\u4F24\u5BB3"
+  _temporaryIconText: "\u96F7"
+  _feedbackColor: {r: 0.3, g: 0.72, b: 1, a: 1}
+  _directDamage: 2
+  _lightningHitCount: 3
+  _burnStacks: 0
+  _healAmount: 0

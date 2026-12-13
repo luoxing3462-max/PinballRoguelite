@@ -64,6 +64,9 @@ namespace PinballRoguelite
         [SerializeField] private Color _unselectedColor = new Color(0.12f, 0.16f, 0.25f, 1f);
 
         private bool _initialized;
+        private CanvasGroup _legacyPresentationGroup;
+        private Canvas _legacyInputBridgeCanvas;
+        private bool _legacyInputBridgeEnabled;
         private MarbleDefinition _firstMarble;
         private MarbleDefinition _secondMarble;
 
@@ -77,6 +80,7 @@ namespace PinballRoguelite
         public TMP_Text EnemyNameText => _enemyNameText;
         public Image EnemyHealthFill => _enemyHealthFill;
         public TMP_Text EnemyHealthText => _enemyHealthText;
+        public bool UsesLegacyInputBridge => _legacyInputBridgeEnabled;
         public RectTransform ProgressLine => _progressLine;
         public TMP_Text EncounterTitleText => _encounterTitleText;
         public TMP_Text ScoreText => _scoreText;
@@ -121,6 +125,52 @@ namespace PinballRoguelite
             _resultOverlay.SetActive(false);
         }
 
+        /// <summary>
+        /// Keeps this legacy view available as the board's physics and result-overlay host while
+        /// allowing the UI Toolkit battle view to own the visible, clickable battle presentation.
+        /// </summary>
+        public void SetLegacyPresentationVisible(bool visible)
+        {
+            CanvasGroup presentationGroup = GetLegacyPresentationGroup();
+
+            presentationGroup.alpha = visible ? 1f : 0f;
+            if (visible)
+            {
+                presentationGroup.interactable = true;
+                presentationGroup.blocksRaycasts = true;
+            }
+        }
+
+        /// <summary>
+        /// Uses the legacy UGUI controls as an invisible input bridge while BattleUI_V2 supplies
+        /// the artwork. The controls share the same authored PSD rectangles as the V2 buttons.
+        /// </summary>
+        public void SetLegacyInputBridgeEnabled(bool enabled)
+        {
+            CanvasGroup presentationGroup = GetLegacyPresentationGroup();
+            _legacyInputBridgeEnabled = enabled;
+            if (enabled) EnsureLegacyInputBridgeCanvas();
+            presentationGroup.interactable = enabled;
+            presentationGroup.blocksRaycasts = enabled;
+        }
+
+        private CanvasGroup GetLegacyPresentationGroup()
+        {
+            if (_legacyPresentationGroup == null) _legacyPresentationGroup = GetComponent<CanvasGroup>();
+            if (_legacyPresentationGroup == null) _legacyPresentationGroup = gameObject.AddComponent<CanvasGroup>();
+            return _legacyPresentationGroup;
+        }
+
+        private void EnsureLegacyInputBridgeCanvas()
+        {
+            if (_legacyInputBridgeCanvas == null) _legacyInputBridgeCanvas = GetComponent<Canvas>();
+            if (_legacyInputBridgeCanvas == null) _legacyInputBridgeCanvas = gameObject.AddComponent<Canvas>();
+            if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
+
+            _legacyInputBridgeCanvas.overrideSorting = true;
+            _legacyInputBridgeCanvas.sortingOrder = 100;
+        }
+
         public void BindInput(Action normalSelected, Action splitSelected, Action chargeStarted, Action chargeReleased)
         {
             _normalMarbleButton.onClick.RemoveAllListeners();
@@ -129,6 +179,41 @@ namespace PinballRoguelite
             _splitMarbleButton.onClick.AddListener(() => splitSelected?.Invoke());
             _launchHoldButton.Pressed = chargeStarted;
             _launchHoldButton.Released = chargeReleased;
+        }
+
+        /// <summary>
+        /// Keeps the visible BattleUI_V2 controls usable when a UI Toolkit panel is layered above
+        /// the legacy UGUI event system. These checks use the same authored UGUI rectangles that
+        /// sit underneath the V2 artwork; no static layout is calculated in code.
+        /// </summary>
+        public bool IsPointerOverNormalMarbleButton(Vector2 screenPosition)
+        {
+            return IsPointerOver(_normalMarbleButton, screenPosition);
+        }
+
+        public bool IsPointerOverSplitMarbleButton(Vector2 screenPosition)
+        {
+            return IsPointerOver(_splitMarbleButton, screenPosition);
+        }
+
+        public bool IsPointerOverLaunchButton(Vector2 screenPosition)
+        {
+            return IsPointerOver(_launchButton, screenPosition);
+        }
+
+        /// <summary>
+        /// ResultOverlay is hosted by the legacy UGUI layer. Expose its authored button
+        /// rectangle so GameplayScreen can provide the same input fallback used by battle controls.
+        /// </summary>
+        public bool IsPointerOverVictoryPrimaryButton(Vector2 screenPosition)
+        {
+            return IsPointerOver(_victoryPrimaryButton, screenPosition);
+        }
+
+        private static bool IsPointerOver(Button button, Vector2 screenPosition)
+        {
+            return button != null && button.interactable && button.gameObject.activeInHierarchy &&
+                RectTransformUtility.RectangleContainsScreenPoint(button.transform as RectTransform, screenPosition, null);
         }
 
         public void ConfigureMarbleButtons(MarbleDefinition first, MarbleDefinition second)
@@ -148,7 +233,7 @@ namespace PinballRoguelite
         {
             var normalized = Mathf.Clamp01(value / 100f);
             _chargeFill.rectTransform.anchorMax = new Vector2(normalized, 1f);
-            _chargeValueText.text = isCharging ? $"蓄力 {Mathf.RoundToInt(value)}%" : "蓄力";
+            _chargeValueText.text = isCharging ? GameText.Format("蓄力 {0}%", Mathf.RoundToInt(value)) : GameText.Tr("蓄力");
         }
 
         public void SetLaunchLabel(string value)
@@ -204,21 +289,38 @@ namespace PinballRoguelite
             button.image.color = selected ? Color.white : new Color(0.62f, 0.62f, 0.62f, 1f);
         }
 
+        internal void AddVictoryAd(string text, System.Func<System.Threading.Tasks.Task<StoreResult>> watch)
+        {
+            var button = UiFactory.CreateButton("StoreBattleAd", _victoryPanel.transform, text,
+                new Color(.33f, .22f, .52f), 19, new Vector2(.19f, .29f), new Vector2(.81f, .38f),
+                Vector2.zero, Vector2.zero);
+            button.onClick.AddListener(async () =>
+            {
+                button.interactable = false;
+                var result = await watch();
+                if (button == null) return;
+                var label = button.GetComponentInChildren<Text>();
+                label.text = StoreScreenController.ResultMessage(result);
+                button.interactable = result == StoreResult.Cancelled || result == StoreResult.Failed;
+            });
+        }
+
         public void ShowResult(bool success, bool boss, int currentScore, int target, Action continuePressed,
-            Action retryPressed, Action restartPressed)
+            Action retryPressed, Action restartPressed, bool v4 = false, string goldSummary = null)
         {
             _resultOverlay.SetActive(true);
             _victoryPanel.SetActive(success);
             _defeatPanel.SetActive(!success);
             if (success)
             {
-                _victoryTitleText.text = boss ? "冒险完成！" : "关卡通过";
+                _victoryTitleText.text = boss ? GameText.Tr("冒险完成！") : GameText.Tr("关卡通过");
                 _victoryTitleText.color = boss ? GamePalette.Yellow : GamePalette.Green;
-                _victoryMessageText.text = boss
+                if (goldSummary != null) _victoryMessageText.fontSize = 24;
+                _victoryMessageText.text = goldSummary ?? (boss
                     ? "最终 Boss 已被击败，所有路线汇聚成了胜利。"
-                    : "目标积分已达成，可以返回地图选择下一条路线。";
-                _victoryScoreText.text = $"关卡得分  {currentScore} / {target}";
-                _victoryPrimaryText.text = boss ? "再来一局" : "返回地图";
+                    : "目标积分已达成，选择一项强化后返回地图继续前进。");
+                _victoryScoreText.text = v4 ? GameText.Format("剩余弹药  {0}", currentScore) : GameText.Format("关卡得分  {0} / {1}", currentScore, target);
+                _victoryPrimaryText.text = boss ? (v4 ? GameText.Tr("返回主页") : GameText.Tr("再来一局")) : GameText.Tr("选择强化");
                 _victoryPrimaryButton.onClick.RemoveAllListeners();
                 _victoryPrimaryButton.onClick.AddListener(() =>
                 {
@@ -228,11 +330,13 @@ namespace PinballRoguelite
                 return;
             }
 
-            _defeatTitleText.text = "挑战失败";
-            _defeatMessageText.text = "玩家生命值已经归零，调整弹珠路线后再试一次。";
-            _defeatScoreText.text = $"关卡得分  {currentScore} / {target}";
-            _defeatRetryText.text = "重新挑战";
-            _defeatRestartText.text = "重新开始冒险";
+            _defeatTitleText.text = GameText.Tr("挑战失败");
+            if (goldSummary != null) _defeatMessageText.fontSize = 24;
+            _defeatMessageText.text = goldSummary ?? (v4 ? GameText.Tr("弹药已经用完，场上还有存活怪物。") : "玩家生命值已经归零，调整弹珠路线后再试一次。");
+            _defeatScoreText.text = v4 ? GameText.Format("剩余弹药  {0}", 0) : GameText.Format("关卡得分  {0} / {1}", currentScore, target);
+            _defeatRetryButton.gameObject.SetActive(!v4);
+            _defeatRetryText.text = GameText.Tr("重新挑战");
+            _defeatRestartText.text = v4 ? GameText.Tr("返回主页") : GameText.Tr("重新开始冒险");
             _defeatRetryButton.onClick.RemoveAllListeners();
             _defeatRestartButton.onClick.RemoveAllListeners();
             _defeatRetryButton.onClick.AddListener(() => retryPressed?.Invoke());

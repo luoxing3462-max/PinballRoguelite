@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="project://database/Assets/Resources/UI/Toolkit/SkillUpgrade/SkillUpgrade.uss" />
+    <ui:VisualElement name="TalentViewport" class="growth-viewport">
+        <ui:VisualElement name="TalentSafeArea" class="growth-safe">
+            <ui:VisualElement name="TalentArtboard" class="growth-artboard">
+                <ui:VisualElement class="growth-header">
+                    <ui:Button name="TalentBack" text="‹" class="growth-back" />
+                    <ui:VisualElement class="growth-account">
+                        <ui:Label name="AccountLevel" class="growth-level" />
+                        <ui:ProgressBar name="AccountExperience" low-value="0" high-value="1" />
+                    </ui:VisualElement>
+                    <ui:Label name="SkillPoints" class="growth-points" />
+                </ui:VisualElement>
+                <ui:ScrollView name="TalentScroll" class="growth-scroll" horizontal-scroller-visibility="Hidden" />
+                <ui:VisualElement name="TalentDetails" class="growth-details">
+                    <ui:Label name="TalentTitle" class="growth-level" />
+                    <ui:Label name="TalentDescription" class="growth-text" />
+                    <ui:Label name="TalentCurrent" class="growth-text" />
+                    <ui:Label name="TalentNext" class="growth-text" />
+                    <ui:Label name="TalentStatus" class="growth-text" />
+                    <ui:VisualElement class="growth-actions">
+                        <ui:Button name="TalentClose" />
+                        <ui:Button name="TalentBuy" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

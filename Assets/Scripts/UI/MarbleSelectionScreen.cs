@@ -47,6 +47,22 @@ namespace PinballRoguelite
             Refresh();
         }
 
+        private void OnDisable()
+        {
+            // UI Toolkit owns a panel outside the UGUI canvas. Explicitly hide it before this
+            // screen is replaced so its card artwork cannot survive one frame into BattleUI.
+            if (toolkitView == null) return;
+
+            toolkitView.Hide();
+
+            // A UIDocument owns its own panel rather than inheriting the UGUI Canvas render
+            // order.  Hiding the root is normally sufficient, but disabling the prefab as
+            // well prevents its panel from drawing stale card art during the frame in which
+            // GameRoot replaces the selection screen with BattleUI.
+            if (toolkitView.gameObject.activeSelf)
+                toolkitView.gameObject.SetActive(false);
+        }
+
         private void Toggle(string id)
         {
             if (selectedIds.Contains(id)) selectedIds.Remove(id);

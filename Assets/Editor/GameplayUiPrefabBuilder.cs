@@ -6,16 +6,22 @@ using UnityEngine.UI;
 
 namespace PinballRoguelite.Editor
 {
+    [InitializeOnLoad]
     public static class GameplayUiPrefabBuilder
     {
-        private const string GameplayPrefabPath = "Assets/Prefabs/UI/GameplayUI.prefab";
+        private const string BattlePrefabPath = "Assets/Prefabs/UI/BattleUI.prefab";
         private const string UiRootPrefabPath = "Assets/Resources/Prefabs/UI.prefab";
         private const string FontAssetPath = "Assets/UI/Gameplay/Fonts/GameplayUIFont.asset";
         private const string FontSourcePath = "Assets/UI/Gameplay/Fonts/方正粗圆_GBK.ttf";
         private const string ProjectTmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
         private const string TemporaryTmpSettingsPath = "Assets/Resources/TMP Settings.asset";
 
-        [MenuItem("Pinball Roguelite/UI/Rebuild Gameplay UI Prefab (Overwrites Layout)")]
+        static GameplayUiPrefabBuilder()
+        {
+            EditorApplication.delayCall += EnsureBattlePrefabExists;
+        }
+
+        [MenuItem("Pinball Roguelite/UI/Rebuild Battle UI Prefab (Overwrites Layout)")]
         public static void Rebuild()
         {
             EnsureFolder("Assets/Prefabs");
@@ -25,7 +31,7 @@ namespace PinballRoguelite.Editor
             EnsureFolder("Assets/UI/Gameplay/Fonts");
             var art = BattleArtCatalogBuilder.EnsureCatalog();
             var font = LoadOrCreateFont();
-            var root = CreateRect("GameplayUI", null, Vector2.zero, Vector2.one);
+            var root = CreateRect("BattleUI", null, Vector2.zero, Vector2.one);
             var view = root.gameObject.AddComponent<GameplayUiView>();
             var artTheme = root.gameObject.AddComponent<BattleArtTheme>();
             artTheme.Configure(art);
@@ -47,12 +53,15 @@ namespace PinballRoguelite.Editor
 
             // The board's live physics is camera-rendered inside the 670 x 660 Figma viewport.
             // Render the lower backdrop only around that viewport so it decorates the board frame
-            // without drawing over pegs, marbles, launcher visuals, or multiplier slots.
+            // without drawing over pegs, marbles, launcher visuals, or multiplier slots.  These
+            // are deliberately solid bands: a masked full-size image can leak unrelated sprite
+            // content into the board when Unity reuses a UI material after a screen transition.
             var bottomBackgroundSlices = CreateRect("BottomBackgroundSlices", safeArea, Vector2.zero, Vector2.one);
-            CreateMaskedBackgroundSlice("BottomBackgroundTopBand", bottomBackgroundSlices, art.BottomBackground, 0f, 402f, 750f, 51f);
-            CreateMaskedBackgroundSlice("BottomBackgroundLeftBand", bottomBackgroundSlices, art.BottomBackground, 0f, 453f, 40f, 660f);
-            CreateMaskedBackgroundSlice("BottomBackgroundRightBand", bottomBackgroundSlices, art.BottomBackground, 710f, 453f, 40f, 660f);
-            CreateMaskedBackgroundSlice("BottomBackgroundBottomBand", bottomBackgroundSlices, art.BottomBackground, 0f, 1113f, 750f, 221f);
+            var lowerBackdropColor = new Color(0.537f, 0.596f, 0.753f, 1f);
+            CreateSolidBackgroundBand("BottomBackgroundTopBand", bottomBackgroundSlices, lowerBackdropColor, 0f, 402f, 750f, 51f);
+            CreateSolidBackgroundBand("BottomBackgroundLeftBand", bottomBackgroundSlices, lowerBackdropColor, 0f, 453f, 40f, 660f);
+            CreateSolidBackgroundBand("BottomBackgroundRightBand", bottomBackgroundSlices, lowerBackdropColor, 710f, 453f, 40f, 660f);
+            CreateSolidBackgroundBand("BottomBackgroundBottomBand", bottomBackgroundSlices, lowerBackdropColor, 0f, 1113f, 750f, 221f);
 
             var playfield = CreateRect("PinballBoardArea", safeArea, Vector2.zero, Vector2.one);
             SetPsdRect(playfield, 13f, 426f, 724f, 714f);
@@ -64,92 +73,109 @@ namespace PinballRoguelite.Editor
             ApplySprite(boardFrame, art.BoardFrame, false);
             SetPsdRect(boardFrame.rectTransform, 0f, 0f, 724f, 714f);
 
-            var topHud = CreateImage("BattleTopArea", safeArea, new Color(0.04f, 0.08f, 0.14f, 0.96f),
-                new Vector2(0.025f, 0.81f), new Vector2(0.975f, 0.99f));
-            var battleInfo = CreateImage("BattleInfo", topHud.rectTransform, Color.clear, Vector2.zero, Vector2.one);
+            // BattleTopArea is the PSD's full 750 x 426 combat artboard. CombatDisplay reads
+            // these authored RectTransforms and never resets their layout at runtime.
+            var topHud = CreateRect("BattleTopArea", safeArea, Vector2.zero, Vector2.one);
+            SetPsdRect(topHud, 0f, 0f, 750f, 426f);
+            var battleInfo = CreateRect("BattleInfo", topHud, Vector2.zero, Vector2.one);
+            SetPsdRect(battleInfo, 0f, 0f, 750f, 426f);
             var combat = battleInfo.gameObject.AddComponent<CombatDisplay>();
-            var encounterTitle = CreateText("EncounterTitleText", battleInfo.rectTransform, font, "普通关 · 战斗区", 27,
-                GamePalette.Blue, TextAlignmentOptions.Left, new Vector2(0.03f, 0.82f), new Vector2(0.34f, 1f));
+            var encounterTitle = CreateText("EncounterTitleText", battleInfo, font, "普通关 · 战斗区", 27,
+                GamePalette.Blue, TextAlignmentOptions.Left, Vector2.zero, Vector2.one);
+            SetPsdRect(encounterTitle.rectTransform, 0f, 0f, 1f, 1f);
             HideText(encounterTitle);
-            var score = CreateText("ScoreText", topHud.rectTransform, font, "积分  0 / 140", 23, Color.white,
-                TextAlignmentOptions.Center, new Vector2(0.33f, 0.82f), new Vector2(0.68f, 1f));
+            var score = CreateText("ScoreText", battleInfo, font, "积分  0 / 140", 23, Color.white,
+                TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            SetPsdRect(score.rectTransform, 0f, 0f, 1f, 1f);
             HideText(score);
-            var remainingShots = CreateText("RemainingShotsText", topHud.rectTransform, font, "剩余发射  5 / 5", 21,
-                GamePalette.Muted, TextAlignmentOptions.Right, new Vector2(0.67f, 0.82f), new Vector2(0.97f, 1f));
+            var remainingShots = CreateText("RemainingShotsText", battleInfo, font, "剩余发射  5 / 5", 21,
+                GamePalette.Muted, TextAlignmentOptions.Right, Vector2.zero, Vector2.one);
+            SetPsdRect(remainingShots.rectTransform, 0f, 0f, 1f, 1f);
             HideText(remainingShots);
-            var previewBack = CreateImage("AttackPreviewBack", battleInfo.rectTransform, GamePalette.Hex("0F2D3C"),
-                new Vector2(0.03f, 0.58f), new Vector2(0.32f, 0.78f));
+            var previewBack = CreateImage("AttackPreviewBack", battleInfo, Color.white, Vector2.zero, Vector2.one);
             ApplySprite(previewBack, art.DamageBack, true);
-            var damageTitle = CreateImage("DamageTitleArt", previewBack.rectTransform, Color.white,
-                new Vector2(0.04f, 0.15f), new Vector2(0.30f, 0.85f));
+            SetPsdRect(previewBack.rectTransform, 265f, 368f, 220f, 53f);
+            var damageTitle = CreateImage("DamageTitleArt", previewBack.rectTransform, Color.white, Vector2.zero, Vector2.one);
             ApplySprite(damageTitle, art.DamageTitle, false);
-            var attackPreview = CreateText("AttackPreviewText", previewBack.rectTransform, font, "本次攻击  0", 22,
-                GamePalette.Cyan, TextAlignmentOptions.Center, new Vector2(0.27f, 0f), Vector2.one);
-            var playerAvatar = CreateImage("PlayerAvatarPlaceholder", battleInfo.rectTransform, Color.clear,
-                new Vector2(0.14f, 0.29f), new Vector2(0.14f, 0.29f));
-            playerAvatar.rectTransform.sizeDelta = new Vector2(112f, 112f);
-            var playerName = CreateText("PlayerNameText", battleInfo.rectTransform, font, "弹珠勇者", 18,
-                GamePalette.Hex("E2E8F0"), TextAlignmentOptions.Center, new Vector2(0.04f, 0f), new Vector2(0.24f, 0.13f));
+            SetPsdRect(damageTitle.rectTransform, 12f, 5f, 70f, 42f);
+            var attackPreview = CreateText("AttackPreviewText", previewBack.rectTransform, font, "0", 34,
+                GamePalette.Pink, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            SetPsdRect(attackPreview.rectTransform, 91f, 1f, 120f, 51f);
+            var playerAvatar = CreateImage("PlayerAvatarPlaceholder", battleInfo, Color.clear, Vector2.zero, Vector2.one);
+            SetPsdRect(playerAvatar.rectTransform, 52f, 196f, 133f, 127f);
+            var playerName = CreateText("PlayerNameText", battleInfo, font, "弹珠勇者", 18,
+                GamePalette.Hex("E2E8F0"), TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            SetPsdRect(playerName.rectTransform, 0f, 0f, 1f, 1f);
             HideText(playerName);
-            var enemyAvatar = CreateImage("EnemyAvatarPlaceholder", battleInfo.rectTransform, Color.clear,
-                new Vector2(0.86f, 0.29f), new Vector2(0.86f, 0.29f));
-            enemyAvatar.rectTransform.sizeDelta = new Vector2(112f, 112f);
-            var enemyName = CreateText("EnemyNameText", battleInfo.rectTransform, font, "洞穴史莱姆", 21, Color.white,
-                TextAlignmentOptions.Left, new Vector2(0.51f, 0.68f), new Vector2(0.73f, 0.80f));
-            HideText(enemyName);
-            var enemyHealth = CreateText("EnemyHealthText", battleInfo.rectTransform, font, "140 / 140", 19,
-                GamePalette.Hex("CBD5E1"), TextAlignmentOptions.Right, new Vector2(0.72f, 0.68f), new Vector2(0.95f, 0.80f));
-            var healthBack = CreateImage("EnemyHealthBar", battleInfo.rectTransform, GamePalette.Hex("020617"),
-                new Vector2(0.51f, 0.57f), new Vector2(0.95f, 0.67f));
+            var enemyAvatar = CreateImage("EnemyAvatarPlaceholder", battleInfo, Color.clear, Vector2.zero, Vector2.one);
+            SetPsdRect(enemyAvatar.rectTransform, 510f, 147f, 203f, 170f);
+            var enemyName = CreateText("EnemyNameText", battleInfo, font, "洞穴史莱姆", 17, Color.white,
+                TextAlignmentOptions.Left, Vector2.zero, Vector2.one);
+            SetPsdRect(enemyName.rectTransform, 519f, 346f, 120f, 22f);
+            var enemyHealth = CreateText("EnemyHealthText", battleInfo, font, "100 / 100", 16,
+                Color.white, TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            SetPsdRect(enemyHealth.rectTransform, 580f, 384f, 75f, 16f);
+            var healthBack = CreateImage("EnemyHealthBar", battleInfo, Color.white, Vector2.zero, Vector2.one);
             ApplySprite(healthBack, art.EnemyHealthBack, true);
-            var healthFill = CreateImage("EnemyHealthFill", healthBack.rectTransform, GamePalette.Green,
-                new Vector2(0.015f, 0.18f), new Vector2(0.985f, 0.82f));
+            SetPsdRect(healthBack.rectTransform, 519f, 374f, 146f, 36f);
+            var healthFill = CreateImage("EnemyHealthFill", healthBack.rectTransform, Color.white, Vector2.zero, Vector2.one);
             ApplySprite(healthFill, art.EnemyHealthFill, true);
+            SetPsdRect(healthFill.rectTransform, 3f, 3f, 140f, 30f);
             healthFill.rectTransform.pivot = new Vector2(0f, 0.5f);
-            var progressLine = CreateImage("ProgressLine", battleInfo.rectTransform, GamePalette.Hex("475569"),
-                new Vector2(0.20f, 0.205f), new Vector2(0.92f, 0.22f));
-            var attackHint = CreateText("AttackHintText", battleInfo.rectTransform, font, "每次发射结算为一次攻击", 18, GamePalette.Muted,
-                TextAlignmentOptions.Center, new Vector2(0.27f, 0f), new Vector2(0.73f, 0.13f));
+            var progressLine = CreateRect("ProgressLine", battleInfo, Vector2.zero, Vector2.one);
+            SetPsdRect(progressLine, 120f, 300f, 500f, 1f);
+            progressLine.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+            var attackHint = CreateText("AttackHintText", battleInfo, font, "", 18, GamePalette.Muted,
+                TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            SetPsdRect(attackHint.rectTransform, 0f, 0f, 1f, 1f);
             HideText(attackHint);
 
             var boardHint = CreateText("BoardHintText", safeArea, font, "", 27, Color.white, TextAlignmentOptions.Center,
                 new Vector2(0.04f, 0.765f), new Vector2(0.96f, 0.81f));
             HideText(boardHint);
-            var bottomHud = CreateImage("BottomControlArea", safeArea, new Color(0.04f, 0.08f, 0.14f, 0.97f),
-                Vector2.zero, new Vector2(1f, 0.20f));
-            var selectionPanel = CreateRect("MarbleSelectionPanel", bottomHud.rectTransform,
-                new Vector2(0.03f, 0.16f), new Vector2(0.65f, 0.95f));
-            CreateText("SelectionTitleText", selectionPanel, font, "本次发射弹珠", 26, Color.white,
-                TextAlignmentOptions.Left, new Vector2(0f, 0.75f), new Vector2(1f, 1f));
+            var bottomHud = CreateRect("BottomControlArea", safeArea, Vector2.zero, Vector2.one);
+            SetPsdRect(bottomHud, 0f, 1140f, 750f, 194f);
+            var selectionPanel = CreateRect("MarbleSelectionPanel", bottomHud, Vector2.zero, Vector2.one);
+            SetPsdRect(selectionPanel, 13f, 48f, 420f, 128f);
+            var selectionTitle = CreateText("SelectionTitleText", selectionPanel, font, "", 26, Color.white,
+                TextAlignmentOptions.Left, Vector2.zero, Vector2.one);
+            SetPsdRect(selectionTitle.rectTransform, 0f, 0f, 1f, 1f);
+            HideText(selectionTitle);
             var normal = CreateButton("NormalMarbleButton", selectionPanel, font, "普通弹珠", GamePalette.Blue, 30,
-                new Vector2(0f, 0f), new Vector2(0.46f, 0.68f), out var normalText);
+                Vector2.zero, Vector2.one, out var normalText);
             ApplySprite(normal.image, art.NormalButton, false);
-            UseNativeButtonSize(normal.image, art.NormalButton, new Vector2(0.20f, 0.34f));
-            AddButtonIcon("NormalIconArt", normal.transform, art.NormalButtonIcon, new Vector2(0.40f, 0.56f), new Vector2(0.60f, 0.90f));
-            LayoutButtonLabel(normalText, new Vector2(0.06f, 0.07f), new Vector2(0.94f, 0.59f), 20f);
+            SetPsdRect(normal.image.rectTransform, 0f, 0f, 208f, 128f);
+            var normalIcon = AddButtonIcon("NormalIconArt", normal.transform, art.NormalButtonIcon, Vector2.zero, Vector2.one);
+            SetPsdRect(normalIcon.rectTransform, 79f, 18f, 48f, 48f);
+            SetPsdRect(normalText.rectTransform, 44f, 75f, 119f, 27f);
+            normalText.fontSize = 20f;
             var split = CreateButton("SplitMarbleButton", selectionPanel, font, "分裂弹珠 ×2", GamePalette.PanelLight, 30,
-                new Vector2(0.50f, 0f), new Vector2(1f, 0.68f), out var splitText);
+                Vector2.zero, Vector2.one, out var splitText);
             ApplySprite(split.image, art.SplitButton, false);
-            UseNativeButtonSize(split.image, art.SplitButton, new Vector2(0.67f, 0.34f));
-            AddButtonIcon("SplitIconArt", split.transform, art.SplitButtonIcon, new Vector2(0.38f, 0.56f), new Vector2(0.62f, 0.90f));
-            LayoutButtonLabel(splitText, new Vector2(0.06f, 0.07f), new Vector2(0.94f, 0.59f), 20f);
-            var launchPanel = CreateRect("LaunchPanel", bottomHud.rectTransform, new Vector2(0.69f, 0.16f),
-                new Vector2(0.97f, 0.95f));
-            var chargeBack = CreateImage("ChargeBar", launchPanel, GamePalette.Hex("0F172A"), new Vector2(0f, 0.75f),
-                new Vector2(1f, 0.94f));
-            var chargeFill = CreateImage("ChargeFill", chargeBack.rectTransform, GamePalette.Yellow, Vector2.zero, Vector2.one);
+            SetPsdRect(split.image.rectTransform, 212f, 0f, 208f, 128f);
+            var splitIcon = AddButtonIcon("SplitIconArt", split.transform, art.SplitButtonIcon, Vector2.zero, Vector2.one);
+            SetPsdRect(splitIcon.rectTransform, 65f, 15f, 79f, 56f);
+            SetPsdRect(splitText.rectTransform, 44f, 75f, 119f, 27f);
+            splitText.fontSize = 20f;
+            var launchPanel = CreateRect("LaunchPanel", bottomHud, Vector2.zero, Vector2.one);
+            SetPsdRect(launchPanel, 442f, 29f, 297f, 147f);
+            var chargeBack = CreateImage("ChargeBar", launchPanel, Color.clear, Vector2.zero, Vector2.one);
+            SetPsdRect(chargeBack.rectTransform, 0f, 0f, 1f, 1f);
+            var chargeFill = CreateImage("ChargeFill", chargeBack.rectTransform, Color.clear, Vector2.zero, Vector2.one);
             chargeFill.rectTransform.pivot = new Vector2(0f, 0.5f);
             var chargeText = CreateText("ChargeValueText", chargeBack.rectTransform, font, "蓄力", 21, Color.white,
                 TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            HideText(chargeText);
             var launch = CreateButton("LaunchButton", launchPanel, font, "按住蓄力\n松开发射", GamePalette.Green, 27,
-                Vector2.zero, new Vector2(1f, 0.68f), out var launchText);
+                Vector2.zero, Vector2.one, out var launchText);
             ApplySprite(launch.image, art.LaunchButton, false);
-            UseNativeButtonSize(launch.image, art.LaunchButton, new Vector2(0.375f, 0.34f));
-            AddButtonIcon("LaunchIconArt", launch.transform, art.LaunchButtonIcon, new Vector2(0.08f, 0.30f), new Vector2(0.34f, 0.76f));
+            SetPsdRect(launch.image.rectTransform, 0f, 0f, 297f, 147f);
+            var launchIcon = AddButtonIcon("LaunchIconArt", launch.transform, art.LaunchButtonIcon, Vector2.zero, Vector2.one);
+            SetPsdRect(launchIcon.rectTransform, 34f, 32f, 59f, 59f);
             var launchDecoration = AddButtonIcon("LaunchDecorationArt", launch.transform, art.LaunchButtonDecoration,
-                new Vector2(0.37f, 0.20f), new Vector2(0.90f, 0.79f));
-            if (launchDecoration != null) launchDecoration.preserveAspect = true;
-            LayoutButtonLabel(launchText, new Vector2(0.31f, 0.08f), new Vector2(0.96f, 0.92f), 24f);
+                Vector2.zero, Vector2.one);
+            SetPsdRect(launchDecoration.rectTransform, 109f, 29f, 154f, 87f);
+            HideText(launchText);
             var hold = launch.gameObject.AddComponent<LaunchHoldButton>();
 
             var feedback = CreateRect("FloatingFeedbackLayer", safeArea, Vector2.zero, Vector2.one);
@@ -185,8 +211,8 @@ namespace PinballRoguelite.Editor
             var restartButton = CreateButton("RestartButton", defeatPanel.transform, font, "重新开始冒险", GamePalette.Hex("475569"), 34,
                 new Vector2(0.17f, 0.05f), new Vector2(0.83f, 0.18f), out var restartText);
 
-            ApplyBindings(view, artTheme, combat, battleInfo.rectTransform, playerAvatar.rectTransform, playerName, attackPreview,
-                enemyAvatar.rectTransform, enemyName, healthFill, enemyHealth, progressLine.rectTransform, encounterTitle,
+            ApplyBindings(view, artTheme, combat, battleInfo, playerAvatar.rectTransform, playerName, attackPreview,
+                enemyAvatar.rectTransform, enemyName, healthFill, enemyHealth, progressLine, encounterTitle,
                 score, remainingShots, playfield, physicsRoot.GetComponent<PlayfieldPhysicsHost>(), boardHint, normal, split, launch, hold, chargeFill, chargeText, launchText,
                 hitFeedback, damageFeedback, settlementFeedback, resultOverlay, victoryPanel, victoryTitle, victoryMessage,
                 victoryScore, victoryButton, victoryButtonText, defeatPanel, defeatTitle, defeatMessage, defeatScore,
@@ -194,11 +220,40 @@ namespace PinballRoguelite.Editor
             resultOverlay.SetActive(false);
             victoryPanel.SetActive(true);
             defeatPanel.SetActive(false);
-            PrefabUtility.SaveAsPrefabAsset(root.gameObject, GameplayPrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(root.gameObject, BattlePrefabPath);
             Object.DestroyImmediate(root.gameObject);
             RegisterPrefab();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        [MenuItem("Pinball Roguelite/UI/Repair Battle Lower Backdrop")]
+        public static void RepairLowerBackdrop()
+        {
+            var root = PrefabUtility.LoadPrefabContents(BattlePrefabPath);
+            try
+            {
+                var safeArea = root.transform.Find("SafeArea");
+                if (safeArea == null) throw new MissingReferenceException("BattleUI is missing its SafeArea container.");
+                ReplaceLowerBackdrop(safeArea);
+                PrefabUtility.SaveAsPrefabAsset(root, BattlePrefabPath);
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void EnsureBattlePrefabExists()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BattlePrefabPath) == null)
+                Rebuild();
+            else
+            {
+                RepairLowerBackdrop();
+                RegisterPrefab();
+            }
         }
 
         [MenuItem("Pinball Roguelite/UI/Import TMP Essential Resources")]
@@ -253,7 +308,7 @@ namespace PinballRoguelite.Editor
             scaler.matchWidthOrHeight = 0f;
             var registry = uiRoot.GetComponent<GameplayUiPrefabRegistry>();
             if (registry == null) registry = uiRoot.AddComponent<GameplayUiPrefabRegistry>();
-            var gameplayPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameplayPrefabPath).GetComponent<GameplayUiView>();
+            var gameplayPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BattlePrefabPath).GetComponent<GameplayUiView>();
             var serialized = new SerializedObject(registry);
             serialized.FindProperty("_gameplayUiPrefab").objectReferenceValue = gameplayPrefab;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -360,14 +415,23 @@ namespace PinballRoguelite.Editor
             rect.anchoredPosition = new Vector2(x, -y);
         }
 
-        private static void CreateMaskedBackgroundSlice(string name, Transform parent, Sprite sprite, float x, float y, float width, float height)
+        private static void ReplaceLowerBackdrop(Transform safeArea)
         {
-            var mask = CreateRect(name, parent, Vector2.zero, Vector2.one);
-            SetPsdRect(mask, x, y, width, height);
-            mask.gameObject.AddComponent<RectMask2D>();
-            var image = CreateImage("BackgroundArt", mask, Color.white, Vector2.zero, Vector2.one);
-            ApplySprite(image, sprite, false);
-            SetPsdRect(image.rectTransform, -x, 402f - y, 750f, 932f);
+            var existing = safeArea.Find("BottomBackgroundSlices");
+            if (existing != null) Object.DestroyImmediate(existing.gameObject);
+
+            var backdropBands = CreateRect("BottomBackgroundSlices", safeArea, Vector2.zero, Vector2.one);
+            var lowerBackdropColor = new Color(0.537f, 0.596f, 0.753f, 1f);
+            CreateSolidBackgroundBand("BottomBackgroundTopBand", backdropBands, lowerBackdropColor, 0f, 402f, 750f, 51f);
+            CreateSolidBackgroundBand("BottomBackgroundLeftBand", backdropBands, lowerBackdropColor, 0f, 453f, 40f, 660f);
+            CreateSolidBackgroundBand("BottomBackgroundRightBand", backdropBands, lowerBackdropColor, 710f, 453f, 40f, 660f);
+            CreateSolidBackgroundBand("BottomBackgroundBottomBand", backdropBands, lowerBackdropColor, 0f, 1113f, 750f, 221f);
+        }
+
+        private static void CreateSolidBackgroundBand(string name, Transform parent, Color color, float x, float y, float width, float height)
+        {
+            var image = CreateImage(name, parent, color, Vector2.zero, Vector2.one);
+            SetPsdRect(image.rectTransform, x, y, width, height);
         }
 
         private static TMP_Text CreateText(string name, Transform parent, TMP_FontAsset font, string value, float fontSize,

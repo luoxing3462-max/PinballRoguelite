@@ -56,8 +56,8 @@ namespace PinballRoguelite.Editor
             if (failures.Count == 0)
             {
                 File.WriteAllText(reportPath,
-                    "PASS\nUnity 6 project assets created.\nMap, run-state, score, level configuration, scene and prefab checks passed.\n");
-                Debug.Log("PINBALL VALIDATION PASS: map -> node -> gameplay configuration -> score settlement -> boss route.");
+                    "PASS\nUnity 6 project assets created.\nLinear progression, run-state, score, level configuration, scene and prefab checks passed.\n");
+                Debug.Log("PINBALL VALIDATION PASS: linear levels -> gameplay configuration -> score settlement -> Boss.");
                 return;
             }
 
@@ -132,41 +132,14 @@ namespace PinballRoguelite.Editor
         private static List<string> ValidateCore()
         {
             var failures = new List<string>();
-            for (var sample = 0; sample < 100; sample++)
-            {
-                var map = TowerMapGenerator.Generate(sample * 7919 + 17);
-                Check(map.Layers.Count >= 6 && map.Layers.Count <= 8, "Map layers must be 6..8", failures);
-                Check(map.Layers[0].Count == 1 && map.Layers[0][0].Type == MapNodeType.Normal,
-                    "Map must have one normal entry", failures);
-                Check(map.Layers[^1].Count == 1 && map.Layers[^1][0].Type == MapNodeType.Boss,
-                    "Map must have one final Boss", failures);
-                foreach (var layer in map.Layers)
-                    Check(layer.Count <= 4, "A map layer exceeded four nodes", failures);
-                for (var i = 1; i < map.Layers.Count; i++)
-                foreach (var node in map.Layers[i])
-                {
-                    var incoming = false;
-                    foreach (var previous in map.Layers[i - 1])
-                        incoming |= previous.Connections.Contains(node.Id);
-                    Check(incoming, $"Node {node.Id} has no incoming route", failures);
-                }
-            }
-
             var run = new RunState();
-            run.StartNewRun(42);
-            var safety = 0;
-            var reachedBoss = false;
-            while (run.AvailableIds.Count > 0 && safety++ < 12)
+            run.StartNewRun();
+            for (int i = 1; i <= run.Progression.levels.Length; i++)
             {
-                string id = null;
-                foreach (var candidate in run.AvailableIds) { id = candidate; break; }
-                var node = run.Map.Find(id);
-                Check(run.ChooseNode(node), "An available map node could not be chosen", failures);
-                if (node.Type == MapNodeType.Boss) { reachedBoss = true; break; }
-                run.CompleteActiveNode();
+                Check(run.ActiveLevel?.Number == i, "Incorrect linear battle number", failures);
+                run.CompleteLevel(run.ActiveLevel);
             }
-            Check(reachedBoss, "Following available routes did not reach Boss", failures);
-
+            Check(run.ActiveLevel == null, "Final level did not finish the run", failures);
             var score = new ScoreManager();
             score.Reset();
             score.RegisterMarble(1);
@@ -178,9 +151,9 @@ namespace PinballRoguelite.Editor
             Check(score.SettleMarble(3, 3) == 0, "Second split child duplicated inherited score", failures);
             Check(score.FinishLaunch() == 20 && score.TotalScore == 20, "Unified launch settlement is incorrect", failures);
 
-            Check(LevelConfig.For(MapNodeType.Normal).TargetScore == 140, "Normal target mismatch", failures);
-            Check(LevelConfig.For(MapNodeType.Elite).TargetScore == 260, "Elite target mismatch", failures);
-            Check(LevelConfig.For(MapNodeType.Boss).TargetScore == 480, "Boss target mismatch", failures);
+            Check(LevelConfig.For(BattleLevelType.Normal).TargetScore == 140, "Normal target mismatch", failures);
+            Check(LevelConfig.For(BattleLevelType.Elite).TargetScore == 260, "Elite target mismatch", failures);
+            Check(LevelConfig.For(BattleLevelType.Boss).TargetScore == 480, "Boss target mismatch", failures);
             Check(AssetDatabase.LoadAssetAtPath<GameObject>(MainScenePath) == null,
                 "Scene path unexpectedly loaded as a prefab", failures);
             Check(File.Exists(MainScenePath), "Main scene was not created", failures);

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3f975b054fad94d9558dca06a32bfc, type: 3}
+  m_Name: CoreSelectionArtCatalog
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.CoreSelectionArtCatalog
+  _background: {fileID: 21300000, guid: 36a20915c88aa494091a23156bc290ca, type: 3}
+  _header: {fileID: 21300000, guid: fb38baf86e913c84daedd48f4f21e990, type: 3}
+  _selectionCheck: {fileID: 21300000, guid: a1f5c33f6837c654fbf3159047ae19d2, type: 3}
+  _confirmButton: {fileID: 21300000, guid: ec2a9f761dac75c4788038f527e4054b, type: 3}
+  _explosionCard: {fileID: 21300000, guid: b4683ace0e1af1a47aaaf2e93c7e6249, type: 3}
+  _explosionRibbon: {fileID: 21300000, guid: f0addf97f1fc85d49aad2016401d86a2, type: 3}
+  _lightningCard: {fileID: 21300000, guid: 5b9a4e2b4aea3a34a8a1754aec8ae55c, type: 3}
+  _lightningRibbon: {fileID: 21300000, guid: faba00043626b7e4085f48b20073ef7e, type: 3}
+  _burnCard: {fileID: 21300000, guid: b1bb5345835723646810a98d904c9144, type: 3}
+  _burnRibbon: {fileID: 21300000, guid: a671e995ad1fc254faae01d1315611a3, type: 3}
+  _lifestealCard: {fileID: 21300000, guid: 3b638fa659a15bb429da605c13fd4a8c, type: 3}
+  _lifestealRibbon: {fileID: 21300000, guid: 0406c3e6fae989d4990d575b8b8f909b, type: 3}

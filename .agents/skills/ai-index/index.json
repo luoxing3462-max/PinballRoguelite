@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": "core",
-      "summary": "Owns the scene bootstrap, run progression, tower data, map generation, and shared palette.",
+      "summary": "Owns the scene bootstrap, linear battle progression and the shared palette.",
       "document": ".agents/skills/ai-index/core.md",
       "sources": [
         "Assets/Scripts/Core",
@@ -17,10 +17,6 @@
         "README.md"
       ],
       "dependencies": [
-        {
-          "module": "map",
-          "reason": "GameRoot presents the generated tower through MapScreen."
-        },
         {
           "module": "gameplay",
           "reason": "GameRoot starts combat nodes through GameplayScreen."
@@ -36,7 +32,7 @@
           "file": "Assets/Scripts/Core/GameRoot.cs",
           "symbol": "GameRoot.Awake",
           "anchor": "private void Awake()",
-          "summary": "Configures portrait runtime state, camera and physics, loads UI.prefab, and presents the title screen.",
+          "summary": "Configures portrait runtime state, camera and physics, loads UI.prefab, loads permanent data and presents the home screen.",
           "related": [
             {
               "module": "core",
@@ -64,7 +60,7 @@
           "file": "Assets/Scripts/Core/GameRoot.cs",
           "symbol": "GameRoot.CreateUi",
           "anchor": "private void CreateUi()",
-          "summary": "Loads Resources/Prefabs/UI, instantiates the UI root, resolves its Canvas, and obtains the registered GameplayUI and LevelUI prefabs used by GameplayScreen and MapScreen.",
+          "summary": "Loads Resources/Prefabs/UI, instantiates the UI root, resolves its Canvas, and obtains the registered battle and reward prefabs used by GameplayScreen.",
           "related": [
             {
               "module": "ui-shared",
@@ -79,16 +75,16 @@
           ]
         },
         {
-          "id": "tower-map-generation",
-          "file": "Assets/Scripts/Core/TowerMapGenerator.cs",
-          "symbol": "TowerMapGenerator.Generate",
-          "anchor": "public static TowerMapData Generate(int? requestedSeed = null)",
-          "summary": "Builds a connected, legal eight-layer tower from randomized route topology and one of three combat-safe node-type templates; every route contains normal, elite, event, and rest opportunities before the Boss.",
+          "id": "linear-progression-config",
+          "file": "Assets/Scripts/Core/BattleProgression.cs",
+          "symbol": "BattleProgression.Load",
+          "anchor": "public static BattleProgression Load()",
+          "summary": "Loads a territory and its ordered battle types, validates the final Boss, and supplies 1-based local battle levels.",
           "related": [
             {
               "module": "validation",
-              "target": "tower-map-route-contract",
-              "reason": "EditMode coverage samples one hundred seeds and validates route legality plus node-type availability."
+              "target": "linear-progression-contract",
+              "reason": "EditMode verifies level order and rejects duplicate advancement."
             }
           ]
         },
@@ -97,7 +93,7 @@
           "file": "Assets/Scripts/UI/SafeAreaFitter.cs",
           "symbol": "SafeAreaFitter.ApplySafeArea",
           "anchor": "private void ApplySafeArea()",
-          "summary": "Anchors GameplayUI's SafeArea to Screen.safeArea so top HUD and bottom controls avoid notches, cutouts, and gesture navigation insets.",
+          "summary": "Anchors BattleUI's SafeArea to Screen.safeArea so top HUD and bottom controls avoid notches, cutouts, and gesture navigation insets.",
           "related": [
             {
               "module": "validation",
@@ -105,24 +101,6 @@
               "reason": "EditMode coverage locks down the safe-area anchor calculation and supported portrait viewport coverage."
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "map",
-      "summary": "Owns the visual tower map, legal node selection, route display, and placeholder node flow.",
-      "document": ".agents/skills/ai-index/map.md",
-      "sources": [
-        "Assets/Scripts/Map"
-      ],
-      "dependencies": [
-        {
-          "module": "core",
-          "reason": "MapScreen consumes generated map data and run progression state."
-        },
-        {
-          "module": "ui-shared",
-          "reason": "The map builds its controls under the shared UI prefab Canvas."
         }
       ]
     },
@@ -137,11 +115,11 @@
       "dependencies": [
         {
           "module": "core",
-          "reason": "Combat receives the selected map node and reports progression through GameRoot."
+          "reason": "Combat receives the current battle level and reports progression through GameRoot."
         },
         {
           "module": "ui-shared",
-          "reason": "GameplayScreen instantiates GameplayUI and sends it display state while gameplay remains the data owner."
+          "reason": "GameplayScreen instantiates BattleUI and sends it display state while gameplay remains the data owner."
         }
       ],
       "code_targets": [
@@ -264,10 +242,31 @@
           ]
         },
         {
+          "id": "open-trigger-reward",
+          "file": "Assets/Scripts/Gameplay/GameplayScreen.cs",
+          "symbol": "GameplayScreen.OpenTriggerRewardWhenReady",
+          "anchor": "private IEnumerator OpenTriggerRewardWhenReady(TriggerRewardContext context, System.Collections.Generic.IReadOnlyList<TriggerDefinition> offers)",
+          "summary": "Waits for the star-trigger UI Toolkit panel to bind before it locks combat input; a missing panel falls back to configured coins and resumes the normal star or victory result path."
+        },
+        {
+          "id": "trigger-reward-selection",
+          "file": "Assets/Scripts/Gameplay/GameplayScreen.cs",
+          "symbol": "GameplayScreen.OnTriggerRewardChosen",
+          "anchor": "private void OnTriggerRewardChosen(TriggerDefinition definition)",
+          "summary": "Resolves a selected special-trigger card exactly once, installs it on a valid bumper, then either resumes the paused battle for a star-slot reward or reports victory completion to GameRoot for a post-battle reward.",
+          "related": [
+            {
+              "module": "core",
+              "target": "game-bootstrap",
+              "reason": "GameRoot subscribes to victory completion and advances the current battle level after the reward is resolved."
+            }
+          ]
+        },
+        {
           "id": "combat-configure",
           "file": "Assets/Scripts/Gameplay/CombatDisplay.cs",
           "symbol": "CombatDisplay.Configure",
-          "anchor": "public void Configure(MapNodeType newLevelType, string title, int maxHealth, Color accent, int shotLimit)",
+          "anchor": "public void Configure(BattleLevelType newLevelType, string title, int maxHealth, Color accent, int shotLimit)",
           "summary": "Configures the encounter title, enemy identity, health, shot markers, and initial fixed-player/right-enemy lane state."
         },
         {
@@ -358,18 +357,23 @@
     },
     {
       "id": "ui-shared",
-      "summary": "Owns the UI root prefab, isolated gameplay HUD and tower-level prefabs, title/result/input UI, and shared runtime visual factories.",
+      "summary": "Owns the UI root prefab, isolated gameplay HUD and menu screens, title/result/input UI, and shared runtime visual factories.",
       "document": ".agents/skills/ai-index/ui-shared.md",
       "sources": [
         "Assets/Scripts/UI",
         "Assets/Scripts/Shared",
         "Assets/Resources/Fonts",
         "Assets/Resources/Prefabs/UI.prefab",
+        "Assets/Prefabs/UI/BattleUI.prefab",
         "Assets/Prefabs/UI/GameplayUI.prefab",
         "Assets/Prefabs/UI/LevelUI.prefab",
         "Assets/Prefabs/UI/MarbleSelectionUI.prefab",
+        "Assets/Prefabs/UI/RewardUI.prefab",
         "Assets/UI/Gameplay",
-        "Assets/UI/Toolkit"
+        "Assets/UI/Toolkit",
+        "Assets/Art/UI/Battle",
+        "Assets/Art/UI/Rewards",
+        "Assets/Editor/GameplayUiPrefabBuilder.cs"
       ],
       "dependencies": [],
       "code_targets": [
@@ -378,7 +382,7 @@
           "file": "Assets/Resources/Prefabs/UI.prefab",
           "symbol": "UI prefab root",
           "anchor": "m_Name: UI",
-          "summary": "Provides the runtime UI root with GameCanvas, CanvasScaler, GraphicRaycaster, EventSystem, StandaloneInputModule, and the GameplayUI prefab registry.",
+          "summary": "Provides the runtime UI root with GameCanvas, CanvasScaler, GraphicRaycaster, EventSystem, StandaloneInputModule, and the BattleUI prefab registry.",
           "related": [
             {
               "module": "core",
@@ -391,6 +395,27 @@
               "reason": "ProjectBuilder regenerates the prefab from the same component contract."
             }
           ]
+        },
+        {
+          "id": "repair-battle-lower-backdrop",
+          "file": "Assets/Editor/GameplayUiPrefabBuilder.cs",
+          "symbol": "GameplayUiPrefabBuilder.RepairLowerBackdrop",
+          "anchor": "public static void RepairLowerBackdrop()",
+          "summary": "Replaces only BattleUI's lower decorative bands in the existing prefab, preserving authored HUD, board, control, and physics-root RectTransform layout."
+        },
+        {
+          "id": "hide-marble-selection-panel",
+          "file": "Assets/Scripts/UI/MarbleSelectionScreen.cs",
+          "symbol": "MarbleSelectionScreen.OnDisable",
+          "anchor": "private void OnDisable()",
+          "summary": "Hides the UI Toolkit marble-selection panel before its UGUI screen is replaced so card artwork cannot persist into BattleUI."
+        },
+        {
+          "id": "post-battle-reward-selection",
+          "file": "Assets/Scripts/UI/RewardChoiceScreen.cs",
+          "symbol": "RewardChoiceScreen.Setup",
+          "anchor": "public void Setup(RewardUIController prefab",
+          "summary": "Instantiates the independent RewardUI Toolkit prefab, forwards its confirmed RunEffectId, and hides the panel on screen replacement so the post-battle reward overlay cannot persist into another screen."
         }
       ]
     },
@@ -407,11 +432,7 @@
       "dependencies": [
         {
           "module": "core",
-          "reason": "Tests validate bootstrap, run, and map progression contracts."
-        },
-        {
-          "module": "map",
-          "reason": "PlayMode acceptance traverses the map screen."
+          "reason": "Tests validate bootstrap and linear run progression contracts."
         },
         {
           "module": "gameplay",
@@ -438,15 +459,15 @@
           ]
         },
         {
-          "id": "tower-map-route-contract",
+          "id": "linear-progression-contract",
           "file": "Assets/Tests/EditMode/CoreTests.cs",
-          "symbol": "CoreTests.GeneratedMapHasReachableSingleBoss",
-          "anchor": "public void GeneratedMapHasReachableSingleBoss()",
-          "summary": "Generates one hundred seeded tower maps and validates connected paths, Boss placement, layer capacity, and the guaranteed elite/event/rest node availability.",
+          "symbol": "CoreTests.LinearProgressionHasFourNormalLevelsAndOneBoss",
+          "anchor": "public void LinearProgressionHasFourNormalLevelsAndOneBoss()",
+          "summary": "Checks four normal stages, the final Boss, and prevention of duplicate advancement.",
           "related": [
             {
               "module": "core",
-              "target": "tower-map-generation",
+              "target": "linear-progression-config",
               "reason": "The test verifies generator topology and node-type route templates."
             }
           ]
@@ -468,9 +489,9 @@
         {
           "id": "physical-shot-flow",
           "file": "Assets/Tests/PlayMode/GameplayFlowTests.cs",
-          "symbol": "GameplayFlowTests.MainSceneBuildsUiAndPhysicalShotCompletes",
-          "anchor": "public IEnumerator MainSceneBuildsUiAndPhysicalShotCompletes()",
-          "summary": "Loads Main, verifies one GameplayUI prefab instance plus its stable nodes and result-panel callback wiring, then fires a physical marble through a randomized board into one of eight settlement slots and verifies settlement, combat synchronization, and surviving-enemy advancement; zero damage is valid for x0.",
+          "symbol": "GameplayFlowTests.MainSceneProgressesThroughAllFiveBattlesAndReturnsHome",
+          "anchor": "public IEnumerator MainSceneProgressesThroughAllFiveBattlesAndReturnsHome()",
+          "summary": "Loads Main, verifies one BattleUI prefab instance plus its stable nodes and result-panel callback wiring, then fires a physical marble through a randomized board into one of eight settlement slots and verifies settlement, combat synchronization, and surviving-enemy advancement; zero damage is valid for x0.",
           "related": [
             {
               "module": "gameplay",

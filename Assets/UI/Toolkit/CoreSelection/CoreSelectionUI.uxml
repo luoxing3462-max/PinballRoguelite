@@ -1,0 +1,44 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/Toolkit/CoreSelection/CoreSelectionUI.uss?fileID=7433441132597879392&amp;guid=0b6a679d306f8e843bc9d7a8547baf45&amp;type=3#CoreSelectionUI" />
+    <ui:VisualElement name="CoreSelectionUI" class="core-selection-root">
+        <ui:VisualElement name="CoreSelectionArtboard" class="core-selection-artboard">
+            <ui:VisualElement name="CoreSelectionBackground" picking-mode="Ignore" class="core-selection-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Backgrounds/ui_core_selection_background.png?fileID=21300000&amp;guid=36a20915c88aa494091a23156bc290ca&amp;type=3#ui_core_selection_background&quot;);" />
+            <ui:VisualElement name="CoreSelectionHeader" picking-mode="Ignore" class="core-selection-header" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Headers/ui_core_selection_header.png?fileID=21300000&amp;guid=fb38baf86e913c84daedd48f4f21e990&amp;type=3#ui_core_selection_header&quot;);" />
+            <ui:Label name="CoreSelectionConfirmLabel" text="请选择 0/1" picking-mode="Ignore" class="core-selection-count" />
+            <ui:VisualElement name="CoreSelectionCards" class="core-selection-cards">
+                <ui:VisualElement name="ExplosionCoreCard" class="core-selection-card core-selection-card--explosion">
+                    <ui:VisualElement name="CardBackground" picking-mode="Ignore" class="core-selection-card-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_explosion.png?fileID=21300000&amp;guid=b4683ace0e1af1a47aaaf2e93c7e6249&amp;type=3#ui_core_card_explosion&quot;);" />
+                    <ui:VisualElement name="CardTitleRibbon" picking-mode="Ignore" class="core-selection-card-ribbon" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_explosion_ribbon.png?fileID=21300000&amp;guid=f0addf97f1fc85d49aad2016401d86a2&amp;type=3#ui_core_card_explosion_ribbon&quot;);" />
+                    <ui:Label name="CardTitleText" text="爆炸柱" picking-mode="Ignore" class="core-selection-card-title" />
+                    <ui:Label name="CardDescription" text="碰撞额外造成 5 点伤害" picking-mode="Ignore" class="core-selection-card-description" />
+                    <ui:VisualElement name="CardSelectionCheck" picking-mode="Ignore" class="core-selection-card-check" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Decorations/ui_core_selection_confirm_label.png?fileID=21300000&amp;guid=a1f5c33f6837c654fbf3159047ae19d2&amp;type=3#ui_core_selection_confirm_label&quot;);" />
+                </ui:VisualElement>
+                <ui:VisualElement name="LightningCoreCard" class="core-selection-card core-selection-card--lightning">
+                    <ui:VisualElement name="CardBackground" picking-mode="Ignore" class="core-selection-card-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_lightning.png?fileID=21300000&amp;guid=5b9a4e2b4aea3a34a8a1754aec8ae55c&amp;type=3#ui_core_card_lightning&quot;);" />
+                    <ui:VisualElement name="CardTitleRibbon" picking-mode="Ignore" class="core-selection-card-ribbon" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_lightning_ribbon.png?fileID=21300000&amp;guid=faba00043626b7e4085f48b20073ef7e&amp;type=3#ui_core_card_lightning_ribbon&quot;);" />
+                    <ui:Label name="CardTitleText" text="雷电柱" picking-mode="Ignore" class="core-selection-card-title" />
+                    <ui:Label name="CardDescription" text="连锁 3 次，每次 2 点伤害" picking-mode="Ignore" class="core-selection-card-description" />
+                    <ui:VisualElement name="CardSelectionCheck" picking-mode="Ignore" class="core-selection-card-check" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Decorations/ui_core_selection_confirm_label.png?fileID=21300000&amp;guid=a1f5c33f6837c654fbf3159047ae19d2&amp;type=3#ui_core_selection_confirm_label&quot;);" />
+                </ui:VisualElement>
+                <ui:VisualElement name="BurnCoreCard" class="core-selection-card core-selection-card--burn">
+                    <ui:VisualElement name="CardBackground" picking-mode="Ignore" class="core-selection-card-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_burn.png?fileID=21300000&amp;guid=b1bb5345835723646810a98d904c9144&amp;type=3#ui_core_card_burn&quot;);" />
+                    <ui:VisualElement name="CardTitleRibbon" picking-mode="Ignore" class="core-selection-card-ribbon" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_burn_ribbon.png?fileID=21300000&amp;guid=a671e995ad1fc254faae01d1315611a3&amp;type=3#ui_core_card_burn_ribbon&quot;);" />
+                    <ui:Label name="CardTitleText" text="燃烧柱" picking-mode="Ignore" class="core-selection-card-title" />
+                    <ui:Label name="CardDescription" text="叠加 1 层燃烧，敌回合受伤" picking-mode="Ignore" class="core-selection-card-description" />
+                    <ui:VisualElement name="CardSelectionCheck" picking-mode="Ignore" class="core-selection-card-check" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Decorations/ui_core_selection_confirm_label.png?fileID=21300000&amp;guid=a1f5c33f6837c654fbf3159047ae19d2&amp;type=3#ui_core_selection_confirm_label&quot;);" />
+                </ui:VisualElement>
+                <ui:VisualElement name="LifestealCoreCard" class="core-selection-card core-selection-card--lifesteal">
+                    <ui:VisualElement name="CardBackground" picking-mode="Ignore" class="core-selection-card-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_lifesteal.png?fileID=21300000&amp;guid=3b638fa659a15bb429da605c13fd4a8c&amp;type=3#ui_core_card_lifesteal&quot;);" />
+                    <ui:VisualElement name="CardTitleRibbon" picking-mode="Ignore" class="core-selection-card-ribbon" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Cards/ui_core_card_lifesteal_ribbon.png?fileID=21300000&amp;guid=0406c3e6fae989d4990d575b8b8f909b&amp;type=3#ui_core_card_lifesteal_ribbon&quot;);" />
+                    <ui:Label name="CardTitleText" text="吸血柱" picking-mode="Ignore" class="core-selection-card-title" />
+                    <ui:Label name="CardDescription" text="额外 2 点伤害并恢复 2 HP" picking-mode="Ignore" class="core-selection-card-description" />
+                    <ui:VisualElement name="CardSelectionCheck" picking-mode="Ignore" class="core-selection-card-check" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Decorations/ui_core_selection_confirm_label.png?fileID=21300000&amp;guid=a1f5c33f6837c654fbf3159047ae19d2&amp;type=3#ui_core_selection_confirm_label&quot;);" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="ConfirmButtonGroup" class="core-selection-confirm-button">
+                <ui:VisualElement name="ConfirmButtonBackground" picking-mode="Ignore" class="core-selection-confirm-background" style="background-image: url(&quot;project://database/Assets/Art/UI/CoreSelection/Buttons/ui_core_selection_confirm_button.png?fileID=21300000&amp;guid=ec2a9f761dac75c4788038f527e4054b&amp;type=3#ui_core_selection_confirm_button&quot;);" />
+                <ui:Label name="ConfirmButtonText" text="确认选择" picking-mode="Ignore" class="core-selection-confirm-text" />
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

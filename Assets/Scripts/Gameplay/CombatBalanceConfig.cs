@@ -17,11 +17,11 @@ namespace PinballRoguelite
         private static readonly int[] NormalHealthByTier = { 100, 120, 140, 160, 180, 210, 240 };
         private static readonly int[] EliteHealthByTier = { 190, 220, 250, 290, 330 };
 
-        public static LevelConfig CreateLevel(MapNodeType type, int layerIndex, int totalLayers)
+        public static LevelConfig CreateLevel(BattleLevelType type, int layerIndex, int totalLayers)
         {
-            var tier = type == MapNodeType.Boss ? 8 : GetNormalizedTier(layerIndex, totalLayers);
-            if (type == MapNodeType.Boss) return new LevelConfig { Title = "最终 Boss", TargetScore = 400, ShotLimit = 6, BumperPoints = 3, Accent = GamePalette.Red, DifficultyTier = tier, EnemyDamageMinimum = 20, EnemyDamageMaximum = 28 };
-            if (type == MapNodeType.Elite)
+            var tier = type == BattleLevelType.Boss ? 8 : GetNormalizedTier(layerIndex, totalLayers);
+            if (type == BattleLevelType.Boss) return new LevelConfig { Title = "最终 Boss", TargetScore = 400, ShotLimit = 6, BumperPoints = 3, Accent = GamePalette.Red, DifficultyTier = tier, EnemyDamageMinimum = 20, EnemyDamageMaximum = 28 };
+            if (type == BattleLevelType.Elite)
             {
                 var eliteTier = Mathf.Clamp(tier, 3, 7);
                 return new LevelConfig { Title = "精英关", TargetScore = EliteHealthByTier[eliteTier - 3], ShotLimit = 5, BumperPoints = 3, Accent = GamePalette.Orange, DifficultyTier = tier, EnemyDamageMinimum = 16, EnemyDamageMaximum = 22 };

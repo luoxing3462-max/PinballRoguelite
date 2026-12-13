@@ -1,0 +1,137 @@
+{
+  "defaultAvatarId": "bear",
+  "defaultFrameId": "none",
+  "avatars": [
+    {
+      "id": "bear",
+      "name": "小熊",
+      "english": "Bear",
+      "image": "UI/Toolkit/Home/Layers/Home_Button_PlayerAvatar",
+      "color": "#ecd8ae",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "slime",
+      "name": "史莱姆",
+      "english": "Slime",
+      "image": "UI/Battle/V4/Layers/46_SlimeEnemySprite",
+      "color": "#bad9a5",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "imp",
+      "name": "小恶魔",
+      "english": "Imp",
+      "image": "UI/Battle/V4/Layers/47_ImpEnemySprite",
+      "color": "#efbea9",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "ghost",
+      "name": "幽灵",
+      "english": "Ghost",
+      "image": "UI/Battle/V4/Layers/48_GhostEnemySprite",
+      "color": "#c6d9f3",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "marble",
+      "name": "笑脸弹珠",
+      "english": "Marble",
+      "image": "UI/Battle/V4/Layers/LauncherLoadedMarble",
+      "color": "#f1d28c",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "ruins",
+      "name": "遗迹伙伴",
+      "english": "Ruins Companion",
+      "image": "UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy01",
+      "color": "#b8dec8",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "workshop",
+      "name": "工坊伙伴",
+      "english": "Workshop Companion",
+      "image": "UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy02",
+      "color": "#c9c5eb",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "tower",
+      "name": "钟楼伙伴",
+      "english": "Tower Companion",
+      "image": "UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy03",
+      "color": "#ebbfce",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "mint",
+      "name": "薄荷史莱姆",
+      "english": "Mint Slime",
+      "image": "UI/Battle/V4/Layers/46_SlimeEnemySprite",
+      "color": "#9edbd7",
+      "unlocked": true,
+      "placeholder": true
+    }
+  ],
+  "frames": [
+    {
+      "id": "none",
+      "name": "无头像框",
+      "english": "No frame",
+      "color": "",
+      "unlocked": true,
+      "placeholder": false
+    },
+    {
+      "id": "gold",
+      "name": "暖金",
+      "english": "Warm Gold",
+      "color": "#eaaa39",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "mint",
+      "name": "薄荷",
+      "english": "Mint",
+      "color": "#3fbda1",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "plum",
+      "name": "紫藤",
+      "english": "Wisteria",
+      "color": "#9861d2",
+      "unlocked": true,
+      "placeholder": true
+    },
+    {
+      "id": "checkin_gold",
+      "name": "签到暖阳",
+      "english": "Check-in Sunshine",
+      "color": "#F5BE62",
+      "unlocked": false,
+      "placeholder": true
+    },
+    {
+      "id": "coral",
+      "name": "珊瑚",
+      "english": "Coral",
+      "color": "#e67072",
+      "unlocked": true,
+      "placeholder": true
+    }
+  ]
+}

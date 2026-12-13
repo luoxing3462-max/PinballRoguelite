@@ -1,0 +1,258 @@
+.home-viewport {
+    flex-grow: 1;
+    overflow: hidden;
+    background-color: #3c5061;
+}
+
+.home-safe-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.home-artboard {
+    position: relative;
+    flex-shrink: 0;
+    width: 750px;
+    height: 1334px;
+    overflow: hidden;
+    color: white;
+    -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK");
+}
+
+.home-layer, .home-button, .home-label { position: absolute; }
+
+.home-button {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.home-button:focus { opacity: 0.92; }
+.home-button:active { opacity: 0.78; }
+
+.home-background-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+#Home_Background_Color {
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Background_Color.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+#Home_HeroCastleBanner {
+    left: 0px;
+    top: 389px;
+    width: 750px;
+    height: 461px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_HeroCastleBanner.png");
+}
+
+#Home_Button_MonetizationStore {
+    left: 538px;
+    top: 50px;
+    width: 81px;
+    height: 75px;
+    color: #432b54;
+    background-color: #ffdd87;
+    border-width: 3px;
+    border-color: #442959;
+    border-radius: 17px;
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+#Home_Button_Settings {
+    left: 637px;
+    top: 48px;
+    width: 80px;
+    height: 80px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_Settings.png");
+}
+
+#Home_Button_CardShop {
+    left: 177px;
+    top: 1202px;
+    width: 110px;
+    height: 110px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_CardShop.png");
+}
+
+#Home_Button_SkillUpgrade {
+    left: 35px;
+    top: 1202px;
+    width: 110px;
+    height: 110px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_SkillUpgrade.png");
+}
+
+#Home_Button_Start_Base {
+    left: 0px;
+    top: 61px;
+    width: 298px;
+    height: 111px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_Start_Base.png");
+}
+
+#Home_Button_Start_Icon {
+    left: 105px;
+    top: 0px;
+    width: 148px;
+    height: 154px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_Start_Icon.png");
+}
+
+#Home_Button_PlayerAvatar {
+    left: 29px;
+    top: 15px;
+    width: 110px;
+    height: 111px;
+    border-radius: 19px;
+}
+
+.home-avatar-appearance {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    border-radius: 19px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+#Home_Button_Start {
+    left: 452px;
+    top: 1162px;
+    width: 298px;
+    height: 172px;
+}
+
+#Home_Text_Username {
+    left: 149px;
+    top: 28px;
+    width: 154px;
+    height: 23px;
+    font-size: 24px;
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#HomeGold {
+    left: 149px;
+    top: 58px;
+    height: 30px;
+    font-size: 23px;
+    color: #ffe7a8;
+}
+
+#HomeNotice {
+    display: none;
+    left: 100px;
+    right: 100px;
+    bottom: 202px;
+    height: 78px;
+    margin: 0;
+    border-radius: 22px;
+    background-color: rgba(31, 25, 39, 0.94);
+    font-size: 27px;
+    -unity-text-align: middle-center;
+}
+
+#Home_Button_ChapterNext {
+    left: 662px;
+    top: 568px;
+    width: 35px;
+    height: 48px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_ChapterNext.png");
+}
+
+#Home_Button_ChapterPrevious {
+    left: 53px;
+    top: 568px;
+    width: 35px;
+    height: 48px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_Button_ChapterPrevious.png");
+}
+
+#Home_ChapterMonsterPreview_Background {
+    left: 171px;
+    top: 867px;
+    width: 409px;
+    height: 110px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Background.png");
+}
+
+#Home_ChapterMonsterPreview_Enemy01 {
+    left: 166px;
+    top: 868px;
+    width: 161px;
+    height: 113px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy01.png");
+}
+
+#Home_ChapterMonsterPreview_Enemy02 {
+    left: 286px;
+    top: 836px;
+    width: 186px;
+    height: 171px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy02.png");
+}
+
+#Home_ChapterMonsterPreview_Enemy03 {
+    left: 445px;
+    top: 874px;
+    width: 117px;
+    height: 105px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_ChapterMonsterPreview_Enemy03.png");
+}
+
+#Home_ChapterTitle_Banner {
+    left: 17px;
+    top: 234px;
+    width: 717px;
+    height: 159px;
+    background-image: url("project://database/Assets/Resources/UI/Toolkit/Home/Layers/Home_ChapterTitle_Banner.png");
+}
+
+#Home_Text_ChapterTitle {
+    left: 314px;
+    top: 296px;
+    width: 123px;
+    height: 40px;
+    font-size: 32px;
+    -unity-text-align: middle-center;
+}
+
+.home-language-en #Home_Text_ChapterTitle { font-size: 23px; }
+
+#HomeChapterName {
+    left: 180px;
+    top: 358px;
+    width: 390px;
+    height: 29px;
+    font-size: 24px;
+    color: #ffe7a8;
+    -unity-text-align: middle-center;
+}
+#HomeChapterStatus {
+    left: 160px;
+    top: 1007px;
+    width: 430px;
+    height: 45px;
+    font-size: 24px;
+    color: #ffe7a8;
+    -unity-text-align: middle-center;
+}
+#Home_Button_Start:disabled { opacity: 0.55; }
+.home-chapter-preview {
+    -unity-background-scale-mode: scale-to-fit;
+}

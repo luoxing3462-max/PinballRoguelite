@@ -5,8 +5,8 @@ namespace PinballRoguelite
     [Serializable]
     public sealed class BumperLayoutSettings
     {
-        public const int DefaultNormalBumperCount = 12;
-        public const int DefaultSpecialBumperCount = 4;
+        public const int DefaultNormalBumperCount = BoardLayout.PegLayout.DefaultRoundPegCount;
+        public const int DefaultSpecialBumperCount = 0;
 
         public int NormalBumperCount { get; set; } = DefaultNormalBumperCount;
         public int SpecialBumperCount { get; set; } = DefaultSpecialBumperCount;
@@ -20,8 +20,8 @@ namespace PinballRoguelite
         {
             if (NormalBumperCount < 0 || SpecialBumperCount < 0 || TotalBumperCount <= 0)
                 throw new InvalidOperationException("Bumper counts must be positive.");
-            if (TotalBumperCount % 2 != 0 || SpecialBumperCount % 2 != 0)
-                throw new InvalidOperationException("Staggered bumper layouts require even total and special bumper counts.");
+            if (SpecialBumperCount % 2 != 0)
+                throw new InvalidOperationException("Mirrored special bumper pairs require an even special bumper count.");
             if (TotalBumperCount > availablePointCount)
                 throw new InvalidOperationException("The configured bumper count exceeds the selected layout template capacity.");
             if (HorizontalSpacingScale <= 0f || VerticalSpacingScale <= 0f || MinimumSpacing <= 0f)

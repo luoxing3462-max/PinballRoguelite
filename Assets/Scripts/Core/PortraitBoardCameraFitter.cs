@@ -15,6 +15,7 @@ namespace PinballRoguelite
         private Rect viewport = new Rect(0f, 0f, 1f, 1f);
         private float worldHeightOverride = -1f;
         private Vector3 defaultPosition;
+        private RenderTexture playfieldTarget;
 
         private void Awake()
         {
@@ -40,6 +41,7 @@ namespace PinballRoguelite
             if (targetCamera == null) targetCamera = GetComponent<Camera>();
             targetCamera.orthographic = true;
             targetCamera.rect = viewport;
+            targetCamera.targetTexture = playfieldTarget;
             targetCamera.orthographicSize = worldHeightOverride > 0f
                 ? worldHeightOverride * 0.5f
                 : CalculateOrthographicSize(Screen.width, Screen.height);
@@ -55,10 +57,20 @@ namespace PinballRoguelite
             Apply();
         }
 
+        public void SetPlayfieldRenderTarget(RenderTexture target, float worldHeight, Vector2 worldCenter)
+        {
+            playfieldTarget = target;
+            viewport = new Rect(0f, 0f, 1f, 1f);
+            worldHeightOverride = Mathf.Max(0.01f, worldHeight);
+            transform.position = new Vector3(worldCenter.x, worldCenter.y, defaultPosition.z);
+            Apply();
+        }
+
         public void ResetViewport()
         {
             viewport = new Rect(0f, 0f, 1f, 1f);
             worldHeightOverride = -1f;
+            playfieldTarget = null;
             transform.position = defaultPosition;
             Apply();
         }

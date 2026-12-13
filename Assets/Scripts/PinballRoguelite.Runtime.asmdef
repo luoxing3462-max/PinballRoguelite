@@ -1,7 +1,7 @@
 {
   "name": "PinballRoguelite.Runtime",
   "rootNamespace": "PinballRoguelite",
-  "references": ["Unity.TextMeshPro"],
+  "references": ["Unity.TextMeshPro", "Unity.Localization"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

@@ -6,11 +6,15 @@ namespace PinballRoguelite
     {
         private const string UiPrefabResourcePath = "Prefabs/UI";
         public RunState RunState { get; private set; } = new RunState();
+        public V4CardCollection CardCollection { get; private set; }
         public Component CurrentScreen { get; private set; }
         private Canvas canvas;
+        private GameSettings settings;
+        private BattleProgression selectedChapter;
+        private string chapterFeedback;
         private GameplayUiPrefabRegistry gameplayUiPrefabRegistry;
-        private LevelUiPrefabRegistry levelUiPrefabRegistry;
-        private MarbleSelectionUiPrefabRegistry marbleSelectionUiPrefabRegistry;
+        private CoreSelectionUiPrefabRegistry coreSelectionUiPrefabRegistry;
+        private StarTriggerRewardUiPrefabRegistry starTriggerRewardUiPrefabRegistry;
 
         private void Awake()
         {
@@ -18,9 +22,33 @@ namespace PinballRoguelite
             Screen.orientation = ScreenOrientation.Portrait;
             Physics2D.gravity = new Vector2(0f, -10.8f);
             EnsureCamera();
+            settings = GameSettings.Initialize(gameObject);
             CreateUi();
-            ShowTitle();
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            const string walletFile = "v4-card-collection-development.json";
+#else
+            const string walletFile = "v4-card-collection.json";
+#endif
+            CardCollection = new V4CardCollection(V4CardCatalog.Load(),
+                System.IO.Path.Combine(Application.persistentDataPath, walletFile));
+            ShowHome();
         }
+
+        private void Start() => settings.StartAudio();
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused) settings?.RefreshSystemLanguage();
+            else settings?.Flush();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) settings?.Flush();
+            else settings?.RefreshSystemLanguage();
+        }
+
+        private void OnApplicationQuit() => settings?.Flush();
 
         private void EnsureCamera()
         {
@@ -31,6 +59,7 @@ namespace PinballRoguelite
                 go.tag = "MainCamera";
                 camera = go.AddComponent<Camera>();
             }
+            if (FindAnyObjectByType<AudioListener>() == null) camera.gameObject.AddComponent<AudioListener>();
             camera.orthographic = true;
             camera.transform.position = new Vector3(0f, 0f, -10f);
             camera.backgroundColor = GamePalette.Background;
@@ -49,101 +78,111 @@ namespace PinballRoguelite
             canvas = uiRoot.GetComponentInChildren<Canvas>();
             if (canvas == null) throw new MissingComponentException("UI.prefab must contain a Canvas component.");
             gameplayUiPrefabRegistry = uiRoot.GetComponent<GameplayUiPrefabRegistry>();
-            if (gameplayUiPrefabRegistry == null || gameplayUiPrefabRegistry.GameplayUiPrefab == null)
-                throw new MissingReferenceException("UI.prefab must reference GameplayUI.prefab through GameplayUiPrefabRegistry.");
-            levelUiPrefabRegistry = uiRoot.GetComponent<LevelUiPrefabRegistry>();
-            if (levelUiPrefabRegistry == null || levelUiPrefabRegistry.LevelMapUiPrefab == null)
-                throw new MissingReferenceException("UI.prefab must reference LevelMapUI.prefab through LevelUiPrefabRegistry.");
-            marbleSelectionUiPrefabRegistry = uiRoot.GetComponent<MarbleSelectionUiPrefabRegistry>();
-            if (marbleSelectionUiPrefabRegistry == null || marbleSelectionUiPrefabRegistry.MarbleSelectionUiPrefab == null)
-                throw new MissingReferenceException("UI.prefab must reference MarbleSelectionUI.prefab through MarbleSelectionUiPrefabRegistry.");
+            if (gameplayUiPrefabRegistry == null || gameplayUiPrefabRegistry.BattleUiPrefab == null || gameplayUiPrefabRegistry.BattleUiV2Prefab == null)
+                throw new MissingReferenceException("UI.prefab must reference BattleUI.prefab and BattleUI_V2.prefab through GameplayUiPrefabRegistry.");
+            coreSelectionUiPrefabRegistry = uiRoot.GetComponent<CoreSelectionUiPrefabRegistry>();
+            if (coreSelectionUiPrefabRegistry == null || coreSelectionUiPrefabRegistry.CoreSelectionUiPrefab == null)
+                throw new MissingReferenceException("UI.prefab must reference CoreSelectionUI.prefab through CoreSelectionUiPrefabRegistry.");
+            starTriggerRewardUiPrefabRegistry = uiRoot.GetComponent<StarTriggerRewardUiPrefabRegistry>();
+            if (starTriggerRewardUiPrefabRegistry == null || starTriggerRewardUiPrefabRegistry.StarTriggerRewardUiPrefab == null)
+                throw new MissingReferenceException("UI.prefab must reference StarTriggerRewardUI.prefab through StarTriggerRewardUiPrefabRegistry.");
         }
 
-        public void ShowTitle()
+        public void ShowHome()
         {
-            var screen = ReplaceScreen<TitleScreen>("TitleScreen");
-            screen.StartPressed += StartRun;
+            RunState.EndRun();
+            var home = ReplaceScreen<HomeScreenController>("CastleHome");
+            home.Setup(gameplayUiPrefabRegistry.BattleUiV2Prefab.PanelSettings, CardCollection, selectedChapter,
+                TryStartChapter, ShowCardShop, ShowSkillUpgrade, chapterFeedback);
+            chapterFeedback = null;
         }
 
-        private void StartRun()
+        private void ShowSkillUpgrade()
         {
-            RunState.StartNewRun();
-            ShowMarbleSelection();
+            var screen = ReplaceScreen<V4SkillUpgradeScreen>("SkillUpgrade");
+            screen.Setup(gameplayUiPrefabRegistry.BattleUiV2Prefab.PanelSettings, CardCollection, ShowHome);
         }
 
-        private void ShowMarbleSelection()
+        public void ShowCardShop()
         {
-            var screen = ReplaceScreen<MarbleSelectionScreen>("MarbleSelectionScreen");
-            screen.Setup(marbleSelectionUiPrefabRegistry.MarbleSelectionUiPrefab);
-            screen.SelectionConfirmed += marbleIds =>
+            var shop = ReplaceScreen<V4CardShopScreen>("CardShop");
+            shop.Setup(gameplayUiPrefabRegistry.BattleUiV2Prefab.PanelSettings, CardCollection, ShowHome);
+        }
+
+#if UNITY_EDITOR
+        [ContextMenu("Debug/Start V4 Battle")]
+        private void StartV4BattleInEditor()
+        {
+            if (Application.isPlaying && CurrentScreen is HomeScreenController)
+                StartRun();
+        }
+#endif
+
+        private bool TryStartChapter(BattleProgression chapter)
+        {
+            if (!(CurrentScreen is HomeScreenController) || chapter == null || !chapter.IsUnlocked(CardCollection))
+                return false;
+            selectedChapter = chapter;
+            var checkpoint = CardCollection.RunCheckpoint;
+            if (checkpoint?.territory == chapter.territoryId &&
+                RunState.TryRestoreV4Checkpoint(checkpoint, CardCollection.Catalog))
             {
-                if (!RunState.SetEquippedMarbles(marbleIds)) return;
-                if (RunState.TryChooseOpeningNode(out MapNodeData openingNode))
-                    ShowGameplay(openingNode);
-                else
-                    ShowMap();
-            };
-        }
-
-        public void ShowMap()
-        {
-            var screen = ReplaceScreen<MapScreen>("MapScreen");
-            screen.Setup(RunState.Map, RunState.AvailableIds, RunState.CompletedIds, levelUiPrefabRegistry.LevelMapUiPrefab);
-            screen.NodeSelected += OnNodeSelected;
-            screen.PlaceholderCompleted += OnPlaceholderCompleted;
-        }
-
-        private void OnNodeSelected(MapNodeData node)
-        {
-            if (!RunState.ChooseNode(node)) return;
-            if (node.Type == MapNodeType.Normal || node.Type == MapNodeType.Elite || node.Type == MapNodeType.Boss)
-                ShowGameplay(node);
-            else if (node.Type == MapNodeType.Event)
-                ShowEventChoices();
-            else
-                ((MapScreen)CurrentScreen).ShowPlaceholder(node);
-        }
-
-        private void ShowEventChoices()
-        {
-            var screen = ReplaceScreen<EffectChoiceScreen>("EventChoices");
-            screen.Setup("随机事件：祝福与诅咒", "选择一项立即生效，本轮爬塔持续", RunEffects.ChooseEvent(System.Guid.NewGuid().GetHashCode()));
-            screen.ChoiceSelected += id => { RunState.Effects.Apply(id); RunState.CompleteActiveNode(); ShowMap(); };
-        }
-
-        private void OnPlaceholderCompleted()
-        {
-            RunState.CompleteActiveNode();
-            ShowMap();
-        }
-
-        public void ShowGameplay(MapNodeData node)
-        {
-            var screen = ReplaceScreen<GameplayScreen>("GameplayScreen");
-            screen.Setup(node, gameplayUiPrefabRegistry.GameplayUiPrefab, RunState.Effects, RunState.Map.Layers.Count, RunState.EquippedMarbleIds);
-            screen.LevelWon += OnLevelWon;
-            screen.RetryRequested += () => ShowGameplay(RunState.ActiveNode);
-            screen.RestartRunRequested += StartRun;
-        }
-
-        private void OnLevelWon()
-        {
-            if (RunState.ActiveNode != null && (RunState.ActiveNode.Type == MapNodeType.Normal || RunState.ActiveNode.Type == MapNodeType.Elite))
-            {
-                var elite = RunState.ActiveNode.Type == MapNodeType.Elite;
-                var screen = ReplaceScreen<EffectChoiceScreen>("UpgradeChoices");
-                screen.Setup(elite ? "精英奖励：三选一" : "关卡奖励：三选一", elite ? "精英关提高了稀有强化出现权重" : "选择一项强化，本轮爬塔持续", RunEffects.ChooseUpgrades(elite, System.Guid.NewGuid().GetHashCode()));
-                screen.ChoiceSelected += id => { RunState.Effects.Apply(id); RunState.CompleteActiveNode(); ShowMap(); };
-                return;
+                ShowGameplay(RunState.ActiveLevel);
+                return true;
             }
-            RunState.CompleteActiveNode();
-            ShowMap();
+            return StartChapterRun(chapter);
+        }
+
+        private void StartRun() => StartChapterRun(BattleProgression.Load());
+
+        private bool StartChapterRun(BattleProgression chapter)
+        {
+            if (!chapter.IsUnlocked(CardCollection) || !CardCollection.SetRunCheckpoint(null))
+                return false;
+            selectedChapter = chapter;
+            RunState.StartNewRun(chapter);
+            ShowGameplay(RunState.ActiveLevel);
+            return true;
+        }
+
+        public void ShowGameplay(BattleLevel level)
+        {
+            if (level == null || RunState.ActiveLevel != level ||
+                RunState.Progression?.IsUnlocked(CardCollection) != true) return;
+            var screen = ReplaceScreen<GameplayScreen>("GameplayScreen");
+            screen.Setup(level, gameplayUiPrefabRegistry.BattleUiPrefab, gameplayUiPrefabRegistry.BattleUiV2Prefab, starTriggerRewardUiPrefabRegistry.StarTriggerRewardUiPrefab,
+                coreSelectionUiPrefabRegistry.CoreSelectionUiPrefab,
+                RunState.Effects, RunState.Triggers, RunState.Behavior, RunState.Progression.levels.Length, RunState.EquippedMarbleIds, RunState, CardCollection);
+            screen.LevelWon += AdvanceLevel;
+            screen.VictoryTriggerRewardCompleted += AdvanceLevel;
+            screen.RetryRequested += () => { if (CurrentScreen == screen) ShowGameplay(level); };
+            screen.RestartRunRequested += () =>
+            {
+                if (CurrentScreen != screen) return;
+                if (!CardCollection.SetRunCheckpoint(null))
+                {
+                    Debug.LogWarning("[V4] Could not abandon the run checkpoint.", this);
+                    return;
+                }
+                chapterFeedback = screen.ChapterUnlockFeedback;
+                ShowHome();
+            };
+
+            void AdvanceLevel()
+            {
+                if (CurrentScreen != screen || !RunState.CompleteLevel(level)) return;
+                if (RunState.ActiveLevel != null) ShowGameplay(RunState.ActiveLevel);
+                else ShowHome();
+            }
         }
 
         private T ReplaceScreen<T>(string screenName) where T : Component
         {
             if (CurrentScreen != null)
+            {
+                CurrentScreen.gameObject.SetActive(false);
                 Destroy(CurrentScreen.gameObject);
+            }
             var rect = UiFactory.CreateRect(screenName, canvas.transform, Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero);
             var screen = rect.gameObject.AddComponent<T>();

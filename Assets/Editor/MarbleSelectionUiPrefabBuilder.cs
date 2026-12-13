@@ -74,7 +74,10 @@ namespace PinballRoguelite.Editor
         private static void ConfigurePanelSettings(PanelSettings settings)
         {
             SerializedObject serialized = new SerializedObject(settings);
-            serialized.FindProperty("m_ScaleMode").enumValueIndex = 1;
+            // PanelScaleMode: ConstantPixelSize = 0, ConstantPhysicalSize = 1,
+            // ScaleWithScreenSize = 2. Physical-size scaling follows editor DPI
+            // and makes the fixed 750×1334 PSD artboard overflow Game View.
+            serialized.FindProperty("m_ScaleMode").enumValueIndex = 2;
             serialized.FindProperty("m_ReferenceResolution").vector2IntValue = new Vector2Int(750, 1334);
             serialized.FindProperty("m_ScreenMatchMode").enumValueIndex = 0;
             serialized.FindProperty("m_Match").floatValue = 0f;

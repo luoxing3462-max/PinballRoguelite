@@ -10,8 +10,10 @@ GameObject:
   m_Component:
   - component: {fileID: 1579473781009518952}
   - component: {fileID: 7984171578974944955}
-  - component: {fileID: 3202044403306274691}
   - component: {fileID: 313653152945661354}
+  - component: {fileID: 7226848037846072856}
+  - component: {fileID: 4374106960451326604}
+  - component: {fileID: 500640717880114699}
   m_Layer: 0
   m_Name: UI
   m_TagString: Untagged
@@ -48,21 +50,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b12627d76305044ab6efa307eec7e51, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.GameplayUiPrefabRegistry
-  _gameplayUiPrefab: {fileID: 5687815828924140965, guid: 5b1736fa48473e545b3c4e78e2f16464, type: 3}
---- !u!114 &3202044403306274691
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4159199024731008091}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 123ba4f07ff986646b94f23daacbd996, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.LevelUiPrefabRegistry
-  _levelUiPrefab: {fileID: 5732131543757875870, guid: 38c67903146fdd14bb83753a76063ae4, type: 3}
-  _levelMapUiPrefab: {fileID: 7126149456008951433, guid: 6d1f14db9626c514387f230c07c5dd81, type: 3}
+  _gameplayUiPrefab: {fileID: 1908628630721187978, guid: c668e6e29b7c89d4e96957aaa2981c82, type: 3}
+  _battleUiV2Prefab: {fileID: 7263043009912806971, guid: 0bffa924ae0e154489254689bcdccdf2, type: 3}
 --- !u!114 &313653152945661354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76,6 +65,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.MarbleSelectionUiPrefabRegistry
   _marbleSelectionUiPrefab: {fileID: 3499753699331210454, guid: 7a3919827713ed0499cd6e8033274f38, type: 3}
+--- !u!114 &7226848037846072856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4159199024731008091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989b23e55a337f8418165a917916d936, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.RewardUiPrefabRegistry
+  _rewardUiPrefab: {fileID: 4446126481226812624, guid: 00bc645ecb810984fa4bf40be384dfec, type: 3}
+--- !u!114 &4374106960451326604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4159199024731008091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a8343798c4df6543bd5d0cc1f69ca72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.StarTriggerRewardUiPrefabRegistry
+  _starTriggerRewardUiPrefab: {fileID: 1433433849843366722, guid: b76f801212304734ea6257d5773fbeee, type: 3}
+--- !u!114 &500640717880114699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4159199024731008091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79e6c97441c93dd4f99c83e655b04ec3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.CoreSelectionUiPrefabRegistry
+  _coreSelectionUiPrefab: {fileID: 1180321636196082238, guid: ee50a1e98a7688247b1ee5dcb7b22c76, type: 3}
 --- !u!1 &6937735781499989661
 GameObject:
   m_ObjectHideFlags: 0

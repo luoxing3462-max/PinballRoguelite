@@ -1,0 +1,64 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="project://database/Assets/Resources/UI/Toolkit/Profile/ProfileScreen.uss" />
+    <ui:VisualElement name="ProfileScreenRoot" class="profile-root">
+        <ui:VisualElement name="ProfileArtboard" class="profile-artboard">
+            <ui:VisualElement name="ProfileMain" class="profile-main">
+                <ui:VisualElement name="ProfileHeader" class="profile-header">
+                    <ui:Label name="Profile_Title" text="玩家档案" class="profile-title" />
+                    <ui:Button name="Profile_Button_Close" text="×" class="profile-close" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ProfileInfoPanel" class="profile-panel profile-info">
+                    <ui:VisualElement name="Profile_AvatarDisplayRoot" class="profile-avatar profile-avatar-large">
+                        <ui:VisualElement name="Profile_Image_Avatar" class="profile-portrait" picking-mode="Ignore" />
+                        <ui:VisualElement name="Profile_Image_AvatarFrame" class="profile-frame" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="profile-info-text">
+                        <ui:VisualElement class="profile-line">
+                            <ui:Label enable-rich-text="false" name="Profile_Text_PlayerName" class="profile-name profile-grow" />
+                            <ui:Button name="Profile_Button_EditName" text="编辑" class="profile-inline" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="profile-line">
+                            <ui:Label name="Profile_Text_UID" class="profile-uid profile-grow" />
+                            <ui:Button name="Profile_Button_CopyUID" text="复制" class="profile-inline" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="profile-line">
+                            <ui:Label name="Profile_Text_Region" class="profile-region profile-grow" />
+                            <ui:Button name="Profile_Button_EditRegion" text="修改" class="profile-inline" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="ProfileLevelPanel" class="profile-panel profile-level">
+                    <ui:VisualElement class="profile-line">
+                        <ui:Label name="Profile_Text_Level" class="profile-title" />
+                        <ui:Label name="Profile_Text_ExpValue" class="profile-exp" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="Profile_ExpBar_Background" class="profile-exp-track">
+                        <ui:VisualElement name="Profile_ExpBar_Fill" class="profile-exp-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="ProfileTabGroup" class="profile-tabs">
+                    <ui:Button name="Profile_Tab_Avatar" text="头像选择" class="profile-tab" />
+                    <ui:Button name="Profile_Tab_AvatarFrame" text="头像框选择" class="profile-tab" />
+                </ui:VisualElement>
+                <ui:Label name="Profile_PlaceholderNote" class="profile-note" />
+                <ui:ScrollView name="ProfileSelectionContent" class="profile-selection" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+                    <ui:VisualElement name="Profile_AvatarGrid" class="profile-grid" />
+                    <ui:VisualElement name="Profile_AvatarFrameGrid" class="profile-grid" />
+                </ui:ScrollView>
+                <ui:Label name="Profile_Feedback" class="profile-feedback" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="Profile_Editor" class="profile-editor">
+                <ui:VisualElement class="profile-editor-card">
+                    <ui:Label name="Profile_EditorTitle" class="profile-title" />
+                    <ui:TextField name="Profile_EditorInput" class="profile-input" />
+                    <ui:ListView name="Profile_RegionResults" class="profile-region-results" fixed-item-height="48" selection-type="Single" />
+                    <ui:Label name="Profile_EditorStatus" class="profile-note" />
+                    <ui:VisualElement class="profile-line profile-editor-buttons">
+                        <ui:Button name="Profile_EditorCancel" text="取消" class="profile-inline" />
+                        <ui:Button name="Profile_EditorConfirm" text="确认" class="profile-inline profile-primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

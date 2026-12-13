@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32aaa56aa94a8e5419cc4cdd0185c736, type: 3}
+  m_Name: RewardArtCatalog
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.RewardArtCatalog
+  _background: {fileID: 21300000, guid: ecf0e0c826d9f584696b359d0fb23018, type: 3}
+  _title: {fileID: 21300000, guid: c51243701104b18448df15d306a5e8d3, type: 3}
+  _confirmButton: {fileID: 21300000, guid: d856e808673bde7438b032efe9aefa75, type: 3}
+  _selectionCheck: {fileID: 21300000, guid: 666b56307e5e2d0428fda61374ed09a6, type: 3}
+  _attackCard: {fileID: 21300000, guid: 0b8bb0e22708b7746a66ee168a4d468f, type: 3}
+  _collisionCard: {fileID: 21300000, guid: 125365e6dd3d6b248aa5355bfa7b12de, type: 3}
+  _generalCard: {fileID: 21300000, guid: 873405e93f4fa2f45888bdbbf4896fc7, type: 3}

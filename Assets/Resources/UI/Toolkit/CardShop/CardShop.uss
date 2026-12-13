@@ -1,0 +1,26 @@
+
+.shop-viewport { flex-grow: 1; align-items: center; justify-content: center; }
+.shop-artboard { position: relative; width: 750px; height: 1334px; flex-shrink: 0; overflow: hidden; color: #fff3df; -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK"); }
+.shop-background, .shop-grid-panel, .shop-header, .shop-back, .shop-grid, .shop-balance { position: absolute; }
+.shop-background { left: 0; top: 0; width: 750px; height: 1334px; background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/Background.png"); }
+.shop-grid-panel { left: 27px; top: 258px; width: 696px; height: 926px; background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/GridPanel.png"); }
+.shop-header { left: -1px; top: -108px; width: 758px; height: 555px; background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/Header.png"); }
+.shop-grid { left: 55px; top: 296px; width: 650px; height: 867px; }
+.shop-row { height: 296px; flex-shrink: 0; flex-direction: row; align-items: flex-start; }
+.shop-card { width: 195px; height: 258px; flex-shrink: 0; margin: 0 26px 0 0; padding: 0; border-width: 0; background-color: rgba(0,0,0,0); }
+.shop-card--common { background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/CommonFrame.png"); }
+.shop-card--rare { background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/RareFrame.png"); }
+.shop-card--epic { background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/EpicFrame.png"); }
+.shop-card-title, .shop-card-icon, .shop-price { position: absolute; }
+.shop-card-title { left: 3px; right: 3px; top: 12px; height: 40px; color: white; font-size: 26px; -unity-text-align: middle-center; -unity-text-outline-width: 2px; -unity-text-outline-color: #191225; }
+.shop-language-en .shop-card-title { font-size: 20px; white-space: normal; }
+.shop-card-icon { left: 17px; right: 17px; top: 49px; height: 138px; -unity-background-scale-mode: scale-to-fit; font-size: 55px; color: #fff3df; -unity-text-align: middle-center; }
+.shop-price { left: 22px; top: 190px; width: 151px; height: 42px; flex-direction: row; align-items: center; justify-content: center; background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/PricePlate.png"); color: white; font-size: 24px; -unity-text-outline-width: 2px; -unity-text-outline-color: #24152d; }
+.shop-coin { width: 36px; height: 37px; background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/Coin.png"); }
+.shop-balance { top: 212px; right: 65px; flex-direction: row; align-items: center; font-size: 30px; -unity-text-outline-width: 2px; -unity-text-outline-color: #24152d; }
+.shop-back { left: 28px; top: 1222px; width: 159px; height: 95px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0,0,0,0); background-image: url("project://database/Assets/Resources/UI/Toolkit/CardShop/Layers/BackButton.png"); }
+.shop-modal { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; justify-content: center; align-items: center; background-color: rgba(12,9,20,.78); }
+.shop-details-panel { width: 560px; padding: 28px; background-color: #281d39; border-width: 3px; border-color: #ddb46e; border-radius: 22px; font-size: 28px; }
+.shop-detail-name { font-size: 42px; color: #ffe2a2; }
+.shop-description { white-space: normal; margin: 18px 0; }
+.shop-details-panel Button { font-size: 28px; min-height: 66px; margin-top: 14px; }

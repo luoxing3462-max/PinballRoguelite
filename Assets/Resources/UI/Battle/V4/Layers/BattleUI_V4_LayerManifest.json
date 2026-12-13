@@ -1,0 +1,650 @@
+{
+  "source_psd": "BattleUI_V4_RenamedLayers.psd",
+  "canvas": {
+    "width": 750,
+    "height": 1334
+  },
+  "pixel_layer_count": 64,
+  "layers": [
+    {
+      "order": 0,
+      "name": "BattleScreenBackground",
+      "x": -46,
+      "y": 0,
+      "width": 834,
+      "height": 1334,
+      "visible": true,
+      "source": "00_BattleScreenBackground.png"
+    },
+    {
+      "order": 1,
+      "name": "PinballBoardFrame",
+      "x": 25,
+      "y": 54,
+      "width": 701,
+      "height": 1088,
+      "visible": true,
+      "source": "01_PinballBoardFrame.png"
+    },
+    {
+      "order": 2,
+      "name": "BottomExitOpening",
+      "x": 252,
+      "y": 1068,
+      "width": 188,
+      "height": 63,
+      "visible": true,
+      "source": "02_BottomExitOpening.png"
+    },
+    {
+      "order": 3,
+      "name": "LauncherChannelBackground",
+      "x": 676,
+      "y": 965,
+      "width": 50,
+      "height": 177,
+      "visible": true,
+      "source": "03_LauncherChannelBackground.png"
+    },
+    {
+      "order": 4,
+      "name": "NormalPeg_01",
+      "x": 104,
+      "y": 266,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "04_NormalPeg_01.png"
+    },
+    {
+      "order": 5,
+      "name": "NormalPeg_02",
+      "x": 196,
+      "y": 266,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "05_NormalPeg_02.png"
+    },
+    {
+      "order": 6,
+      "name": "NormalPeg_03",
+      "x": 288,
+      "y": 266,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "06_NormalPeg_03.png"
+    },
+    {
+      "order": 7,
+      "name": "NormalPeg_04",
+      "x": 473,
+      "y": 266,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "07_NormalPeg_04.png"
+    },
+    {
+      "order": 8,
+      "name": "NormalPeg_05",
+      "x": 565,
+      "y": 266,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "08_NormalPeg_05.png"
+    },
+    {
+      "order": 9,
+      "name": "NormalPeg_06",
+      "x": 152,
+      "y": 340,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "09_NormalPeg_06.png"
+    },
+    {
+      "order": 10,
+      "name": "NormalPeg_07",
+      "x": 244,
+      "y": 340,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "10_NormalPeg_07.png"
+    },
+    {
+      "order": 11,
+      "name": "NormalPeg_08",
+      "x": 429,
+      "y": 340,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "11_NormalPeg_08.png"
+    },
+    {
+      "order": 12,
+      "name": "NormalPeg_09",
+      "x": 521,
+      "y": 340,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "12_NormalPeg_09.png"
+    },
+    {
+      "order": 13,
+      "name": "NormalPeg_10",
+      "x": 104,
+      "y": 542,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "13_NormalPeg_10.png"
+    },
+    {
+      "order": 14,
+      "name": "NormalPeg_11",
+      "x": 288,
+      "y": 542,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "14_NormalPeg_11.png"
+    },
+    {
+      "order": 15,
+      "name": "NormalPeg_12",
+      "x": 381,
+      "y": 542,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "15_NormalPeg_12.png"
+    },
+    {
+      "order": 16,
+      "name": "NormalPeg_13",
+      "x": 473,
+      "y": 542,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "16_NormalPeg_13.png"
+    },
+    {
+      "order": 17,
+      "name": "NormalPeg_14",
+      "x": 565,
+      "y": 542,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "17_NormalPeg_14.png"
+    },
+    {
+      "order": 18,
+      "name": "NormalPeg_15",
+      "x": 104,
+      "y": 717,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "18_NormalPeg_15.png"
+    },
+    {
+      "order": 19,
+      "name": "NormalPeg_16",
+      "x": 196,
+      "y": 717,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "19_NormalPeg_16.png"
+    },
+    {
+      "order": 20,
+      "name": "NormalPeg_17",
+      "x": 288,
+      "y": 717,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "20_NormalPeg_17.png"
+    },
+    {
+      "order": 21,
+      "name": "NormalPeg_18",
+      "x": 381,
+      "y": 717,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "21_NormalPeg_18.png"
+    },
+    {
+      "order": 22,
+      "name": "NormalPeg_19",
+      "x": 565,
+      "y": 717,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "22_NormalPeg_19.png"
+    },
+    {
+      "order": 23,
+      "name": "NormalPeg_20",
+      "x": 152,
+      "y": 791,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "23_NormalPeg_20.png"
+    },
+    {
+      "order": 24,
+      "name": "NormalPeg_21",
+      "x": 244,
+      "y": 791,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "24_NormalPeg_21.png"
+    },
+    {
+      "order": 25,
+      "name": "NormalPeg_22",
+      "x": 337,
+      "y": 791,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "25_NormalPeg_22.png"
+    },
+    {
+      "order": 26,
+      "name": "NormalPeg_23",
+      "x": 429,
+      "y": 791,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "26_NormalPeg_23.png"
+    },
+    {
+      "order": 27,
+      "name": "NormalPeg_24",
+      "x": 521,
+      "y": 791,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "27_NormalPeg_24.png"
+    },
+    {
+      "order": 28,
+      "name": "NormalPeg_25",
+      "x": 334,
+      "y": 948,
+      "width": 24,
+      "height": 24,
+      "visible": true,
+      "source": "28_NormalPeg_25.png"
+    },
+    {
+      "order": 29,
+      "name": "LeftSlingshotBumper",
+      "x": 422,
+      "y": 918,
+      "width": 130,
+      "height": 48,
+      "visible": true,
+      "source": "29_LeftSlingshotBumper.png"
+    },
+    {
+      "order": 30,
+      "name": "RightSlingshotBumper",
+      "x": 141,
+      "y": 918,
+      "width": 130,
+      "height": 48,
+      "visible": true,
+      "source": "30_RightSlingshotBumper.png"
+    },
+    {
+      "order": 31,
+      "name": "ExplosionPegIcon",
+      "x": 192,
+      "y": 538,
+      "width": 32,
+      "height": 32,
+      "visible": true,
+      "source": "31_ExplosionPegIcon.png"
+    },
+    {
+      "order": 32,
+      "name": "BurnPegIcon",
+      "x": 333,
+      "y": 336,
+      "width": 32,
+      "height": 32,
+      "visible": true,
+      "source": "32_BurnPegIcon.png"
+    },
+    {
+      "order": 33,
+      "name": "LightningPegIcon",
+      "x": 377,
+      "y": 262,
+      "width": 32,
+      "height": 32,
+      "visible": true,
+      "source": "33_LightningPegIcon.png"
+    },
+    {
+      "order": 34,
+      "name": "CardChargePegIcon",
+      "x": 469,
+      "y": 713,
+      "width": 32,
+      "height": 32,
+      "visible": true,
+      "source": "34_CardChargePegIcon.png"
+    },
+    {
+      "order": 35,
+      "name": "AmmoReserveSlotBackground",
+      "x": 681,
+      "y": 902,
+      "width": 40,
+      "height": 49,
+      "visible": true,
+      "source": "35_AmmoReserveSlotBackground.png"
+    },
+    {
+      "order": 36,
+      "name": "LaunchButtonBackground",
+      "x": 170,
+      "y": 1182,
+      "width": 347,
+      "height": 99,
+      "visible": true,
+      "source": "36_LaunchButtonBackground.png"
+    },
+    {
+      "order": 37,
+      "name": "LaunchButtonText",
+      "x": 293,
+      "y": 1208,
+      "width": 105,
+      "height": 46,
+      "visible": true,
+      "source": "37_LaunchButtonText.png"
+    },
+    {
+      "order": 38,
+      "name": "AmmoAndCardControlsGroup",
+      "x": 614,
+      "y": 1167,
+      "width": 111,
+      "height": 126,
+      "visible": true,
+      "source": "38_AmmoAndCardControlsGroup.png"
+    },
+    {
+      "order": 39,
+      "name": "AttackCountdownStep_01",
+      "x": 259,
+      "y": 81,
+      "width": 25,
+      "height": 25,
+      "visible": true,
+      "source": "39_AttackCountdownStep_01.png"
+    },
+    {
+      "order": 40,
+      "name": "AttackCountdownStep_02",
+      "x": 308,
+      "y": 81,
+      "width": 25,
+      "height": 25,
+      "visible": true,
+      "source": "40_AttackCountdownStep_02.png"
+    },
+    {
+      "order": 41,
+      "name": "AttackCountdownStep_03",
+      "x": 356,
+      "y": 81,
+      "width": 25,
+      "height": 25,
+      "visible": true,
+      "source": "41_AttackCountdownStep_03.png"
+    },
+    {
+      "order": 42,
+      "name": "AttackCountdownStep_04",
+      "x": 405,
+      "y": 81,
+      "width": 25,
+      "height": 25,
+      "visible": true,
+      "source": "42_AttackCountdownStep_04.png"
+    },
+    {
+      "order": 43,
+      "name": "AttackCountdownTrack",
+      "x": 266,
+      "y": 90,
+      "width": 201,
+      "height": 8,
+      "visible": true,
+      "source": "43_AttackCountdownTrack.png"
+    },
+    {
+      "order": 44,
+      "name": "AttackCountdownSwordIcon",
+      "x": 453,
+      "y": 66,
+      "width": 43,
+      "height": 53,
+      "visible": true,
+      "source": "44_AttackCountdownSwordIcon.png"
+    },
+    {
+      "order": 45,
+      "name": "AttackCountdownCurrentStep",
+      "x": 263,
+      "y": 85,
+      "width": 17,
+      "height": 17,
+      "visible": true,
+      "source": "45_AttackCountdownCurrentStep.png"
+    },
+    {
+      "order": 46,
+      "name": "SlimeEnemySprite",
+      "x": 87,
+      "y": 701,
+      "width": 55,
+      "height": 48,
+      "visible": true,
+      "source": "46_SlimeEnemySprite.png"
+    },
+    {
+      "order": 47,
+      "name": "ImpEnemySprite",
+      "x": 358,
+      "y": 523,
+      "width": 72,
+      "height": 49,
+      "visible": true,
+      "source": "47_ImpEnemySprite.png"
+    },
+    {
+      "order": 48,
+      "name": "GhostEnemySprite",
+      "x": 273,
+      "y": 696,
+      "width": 53,
+      "height": 58,
+      "visible": true,
+      "source": "48_GhostEnemySprite.png"
+    },
+    {
+      "order": 49,
+      "name": "ImpHealthBarBackground",
+      "x": 367,
+      "y": 573,
+      "width": 56,
+      "height": 12,
+      "visible": true,
+      "source": "49_ImpHealthBarBackground.png"
+    },
+    {
+      "order": 50,
+      "name": "ImpHealthBarFill",
+      "x": 370,
+      "y": 576,
+      "width": 35,
+      "height": 6,
+      "visible": true,
+      "source": "50_ImpHealthBarFill.png"
+    },
+    {
+      "order": 51,
+      "name": "SlimeHealthBarBackground",
+      "x": 87,
+      "y": 750,
+      "width": 56,
+      "height": 12,
+      "visible": true,
+      "source": "51_SlimeHealthBarBackground.png"
+    },
+    {
+      "order": 52,
+      "name": "SlimeHealthBarFill",
+      "x": 90,
+      "y": 753,
+      "width": 50,
+      "height": 6,
+      "visible": true,
+      "source": "52_SlimeHealthBarFill.png"
+    },
+    {
+      "order": 53,
+      "name": "GhostHealthBarBackground",
+      "x": 272,
+      "y": 750,
+      "width": 56,
+      "height": 12,
+      "visible": true,
+      "source": "53_GhostHealthBarBackground.png"
+    },
+    {
+      "order": 54,
+      "name": "GhostHealthBarFill",
+      "x": 275,
+      "y": 753,
+      "width": 50,
+      "height": 6,
+      "visible": true,
+      "source": "54_GhostHealthBarFill.png"
+    },
+    {
+      "order": 55,
+      "name": "SplitMultiplier_X2Text",
+      "x": 235,
+      "y": 785,
+      "width": 43,
+      "height": 31,
+      "visible": true,
+      "source": "55_SplitMultiplier_X2Text.png"
+    },
+    {
+      "order": 56,
+      "name": "SplitMultiplier_X3Text",
+      "x": 420,
+      "y": 334,
+      "width": 43,
+      "height": 32,
+      "visible": true,
+      "source": "56_SplitMultiplier_X3Text.png"
+    },
+    {
+      "order": 57,
+      "name": "SplitMultiplier_X4Text",
+      "x": 509,
+      "y": 334,
+      "width": 45,
+      "height": 31,
+      "visible": true,
+      "source": "57_SplitMultiplier_X4Text.png"
+    },
+    {
+      "order": 58,
+      "name": "SplitMultiplier_X5Text",
+      "x": 551,
+      "y": 261,
+      "width": 43,
+      "height": 32,
+      "visible": true,
+      "source": "58_SplitMultiplier_X5Text.png"
+    },
+    {
+      "order": 59,
+      "name": "AmmoPickupPegIcon",
+      "x": 95,
+      "y": 257,
+      "width": 38,
+      "height": 38,
+      "visible": true,
+      "source": "59_AmmoPickupPegIcon.png"
+    },
+    {
+      "order": 60,
+      "name": "MarbleRecycleVortexIcon",
+      "x": 500,
+      "y": 773,
+      "width": 59,
+      "height": 54,
+      "visible": true,
+      "source": "60_MarbleRecycleVortexIcon.png"
+    },
+    {
+      "order": 61,
+      "name": "CoinPickupIcon",
+      "x": 548,
+      "y": 528,
+      "width": 50,
+      "height": 52,
+      "visible": true,
+      "source": "61_CoinPickupIcon.png"
+    },
+    {
+      "order": 62,
+      "name": "GoldCounterBackground",
+      "x": 63,
+      "y": 75,
+      "width": 129,
+      "height": 37,
+      "visible": true,
+      "source": "62_GoldCounterBackground.png"
+    },
+    {
+      "order": 63,
+      "name": "GoldCounterIcon",
+      "x": 42,
+      "y": 67,
+      "width": 50,
+      "height": 52,
+      "visible": true,
+      "source": "63_GoldCounterIcon.png"
+    }
+  ]
+}

@@ -67,6 +67,16 @@ namespace PinballRoguelite
             return UnityEngine.Mathf.RoundToInt(baseDamage * ExitMultiplier);
         }
 
+        /// <summary>
+        /// Returns the defense-volley payload for the current launch.  Unlike the legacy damage
+        /// preview, this intentionally has no base-attack contribution: only effective bumper
+        /// contacts are converted into shells and the exit slot multiplies that shell count.
+        /// </summary>
+        public int PendingProjectileCount()
+        {
+            return UnityEngine.Mathf.Max(0, UnityEngine.Mathf.RoundToInt(EffectiveCollisionCount * ExitMultiplier));
+        }
+
         public int FinishLaunch()
         {
             var awarded = PendingPreview();

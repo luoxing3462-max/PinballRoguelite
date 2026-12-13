@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bc3964e8eb976d4e9bc57c5e975ff88, type: 3}
+  m_Name: Trigger_Burn
+  m_EditorClassIdentifier: PinballRoguelite.Runtime::PinballRoguelite.TriggerDefinition
+  _id: 2
+  _displayName: "\u71C3\u70E7\u67F1"
+  _description: "\u53E0\u52A0 1 \u5C42\u71C3\u70E7\uFF0C\u654C\u56DE\u5408\u53D7\u4F24"
+  _temporaryIconText: "\u706B"
+  _feedbackColor: {r: 1, g: 0.54, b: 0.08, a: 1}
+  _directDamage: 0
+  _lightningHitCount: 0
+  _burnStacks: 1
+  _healAmount: 0

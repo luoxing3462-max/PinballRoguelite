@@ -1,0 +1,114 @@
+{
+  "basicPrices": [
+    30,
+    50,
+    80,
+    120,
+    180
+  ],
+  "priceGrowth": 1.45,
+  "basics": [
+    {
+      "id": "attack",
+      "name": "基础攻击",
+      "description": "提高撞击的基础伤害。",
+      "unit": "percent",
+      "maxRank": 10,
+      "perRank": 0.05,
+      "available": true
+    },
+    {
+      "id": "bounce",
+      "name": "弹珠弹性",
+      "description": "提高弹珠自身的反弹系数。",
+      "unit": "percent",
+      "maxRank": 5,
+      "perRank": 0.02,
+      "available": true
+    },
+    {
+      "id": "launch",
+      "name": "发射力度",
+      "description": "提高最大蓄力初速度，出槽分区沿用现有规则。",
+      "unit": "percent",
+      "maxRank": 5,
+      "perRank": 0.03,
+      "available": true
+    },
+    {
+      "id": "ammo",
+      "name": "初始弹药",
+      "description": "每次新出征增加储备弹药。",
+      "unit": "ammo",
+      "maxRank": 3,
+      "perRank": 1,
+      "available": true
+    },
+    {
+      "id": "gold",
+      "name": "金币收益",
+      "description": "胜利时按本关所得金币结算额外收益。",
+      "unit": "percent",
+      "maxRank": 5,
+      "perRank": 0.05,
+      "available": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "magazine",
+      "name": "魔王弹匣",
+      "description": "每关首次成功发射不消耗弹药。",
+      "price": 250,
+      "requiredUpgrades": 3,
+      "requiredClearedLevel": 0,
+      "maxRank": 1,
+      "available": true,
+      "allowFuturePaidEarlyUnlock": false
+    },
+    {
+      "id": "split-awakening",
+      "name": "分裂觉醒",
+      "description": "每关首次有效分裂额外产生 1 颗子弹珠，受活跃弹珠上限限制。",
+      "price": 500,
+      "requiredUpgrades": 7,
+      "requiredClearedLevel": 1,
+      "maxRank": 1,
+      "available": true,
+      "allowFuturePaidEarlyUnlock": false
+    },
+    {
+      "id": "element",
+      "name": "元素共鸣",
+      "description": "每关首次消耗元素属性时保留一次。",
+      "price": 800,
+      "requiredUpgrades": 12,
+      "requiredClearedLevel": 2,
+      "maxRank": 1,
+      "available": false,
+      "allowFuturePaidEarlyUnlock": true
+    },
+    {
+      "id": "recycle",
+      "name": "回收契约",
+      "description": "每关首次自然落槽时返还 1 颗储备弹药。",
+      "price": 1200,
+      "requiredUpgrades": 18,
+      "requiredClearedLevel": 3,
+      "maxRank": 1,
+      "available": false,
+      "allowFuturePaidEarlyUnlock": true
+    },
+    {
+      "id": "frenzy",
+      "name": "魔王狂欢",
+      "description": "单次发射达到指定活跃弹珠数量时，短暂提高攻击。",
+      "price": 1800,
+      "requiredUpgrades": 24,
+      "requiredClearedLevel": 4,
+      "maxRank": 1,
+      "available": false,
+      "allowFuturePaidEarlyUnlock": true
+    }
+  ]
+}

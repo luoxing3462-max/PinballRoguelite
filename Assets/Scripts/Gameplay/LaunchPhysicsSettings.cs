@@ -8,8 +8,10 @@ namespace PinballRoguelite
     {
         [SerializeField] private float minimumChargeTime = 0.08f;
         [SerializeField] private float maximumChargeTime = 1.35f;
-        [SerializeField] private float minimumImpulse = 15f;
-        [SerializeField] private float maximumImpulse = 25f;
+        // A full charge must remain visibly stronger after travelling through the launcher rail.
+        // Keep these serialized so designers can tune the launch range from GameplayScreen.
+        [SerializeField] private float minimumImpulse = 12f;
+        [SerializeField] private float maximumImpulse = 35f;
         [SerializeField] private AnimationCurve chargeToImpulse = new AnimationCurve(
             new Keyframe(0f, 0f, 0f, 0.30f),
             new Keyframe(0.32f, 0.12f, 0.55f, 0.90f),

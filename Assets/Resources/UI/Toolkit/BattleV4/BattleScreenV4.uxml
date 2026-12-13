@@ -1,0 +1,52 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/Toolkit/BattleV4/BattleScreenV4.uss" />
+    <ui:VisualElement name="battle-screen-v4" class="battle-screen-v4">
+        <ui:VisualElement name="battle-screen-background" class="battle-screen-background" picking-mode="Ignore" />
+        <ui:VisualElement name="pinball-board-frame" class="pinball-board-frame" picking-mode="Ignore" />
+        <ui:VisualElement name="v4-board-render" class="v4-board-render" picking-mode="Ignore" />
+        <ui:VisualElement name="launcher-channel-background" class="launcher-channel-background" picking-mode="Ignore">
+            <ui:VisualElement name="ammo-reserve-stack" class="ammo-reserve-stack" picking-mode="Ignore">
+                <ui:VisualElement name="ammo-reserve-marble-1" class="ammo-reserve-marble" picking-mode="Ignore" />
+                <ui:VisualElement name="ammo-reserve-marble-2" class="ammo-reserve-marble stagger-right" picking-mode="Ignore" />
+                <ui:VisualElement name="ammo-reserve-marble-3" class="ammo-reserve-marble" picking-mode="Ignore" />
+                <ui:VisualElement name="ammo-reserve-marble-4" class="ammo-reserve-marble" picking-mode="Ignore" />
+                <ui:VisualElement name="ammo-reserve-marble-5" class="ammo-reserve-marble stagger-right" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="top-hud" class="top-hud" picking-mode="Ignore">
+            <ui:VisualElement name="attack-countdown-track" class="attack-countdown-track" />
+            <ui:VisualElement name="attack-countdown-step-01" class="attack-countdown-step step-01" />
+            <ui:VisualElement name="attack-countdown-step-02" class="attack-countdown-step step-02" />
+            <ui:VisualElement name="attack-countdown-step-03" class="attack-countdown-step step-03" />
+            <ui:VisualElement name="attack-countdown-step-04" class="attack-countdown-step step-04" />
+            <ui:VisualElement name="attack-countdown-sword" class="attack-countdown-sword" />
+        </ui:VisualElement>
+        <ui:VisualElement name="gold-counter" class="gold-counter" picking-mode="Ignore">
+            <ui:VisualElement name="gold-counter-background" class="gold-counter-background" />
+            <ui:VisualElement name="gold-counter-icon" class="gold-counter-icon" />
+            <ui:Label name="gold-counter-text" text="0" class="gold-counter-text" />
+        </ui:VisualElement>
+        <ui:VisualElement name="ammo-reserve-slot" class="ammo-reserve-slot" picking-mode="Ignore">
+            <ui:VisualElement name="ammo-reserve-slot-background" class="ammo-reserve-slot-background" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Button name="launch-button" class="launch-button">
+            <ui:VisualElement name="launch-button-background" class="launch-button-background" picking-mode="Ignore" />
+            <ui:VisualElement name="launch-button-text" class="launch-button-text" picking-mode="Ignore" />
+            <ui:Label name="launch-button-text-english" text="Launch" class="launch-button-text-english" picking-mode="Ignore" />
+            <ui:VisualElement name="launch-charge-overlay" class="launch-button-background launch-charge-overlay" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:VisualElement name="card-reward-button-card" class="card-reward-button-card">
+            <ui:VisualElement name="card-reward-button-art" class="card-reward-button-art" picking-mode="Ignore" />
+            <ui:Label name="card-charge-text" text="0/6" class="card-charge-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="card-reward-overlay" class="card-reward-overlay">
+            <ui:VisualElement class="card-reward-panel">
+                <ui:Label text="选择一张强化卡" class="card-reward-title" />
+                <ui:Button name="v4-card-choice-0" class="v4-card-choice" />
+                <ui:Button name="v4-card-choice-1" class="v4-card-choice" />
+                <ui:Button name="v4-card-choice-2" class="v4-card-choice" />
+                <ui:Button name="v4-card-choice-3" class="v4-card-choice" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

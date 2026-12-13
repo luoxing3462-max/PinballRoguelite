@@ -1,0 +1,22 @@
+.reward-root {
+    width: 100%; height: 100%; align-items: center; justify-content: center;
+    -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK");
+}
+.reward-artboard { width: 750px; height: 1334px; position: relative; flex-grow: 0; flex-shrink: 0; overflow: hidden; }
+.reward-background, .reward-title, .reward-card-art, .reward-check { position: absolute; -unity-background-scale-mode: stretch-to-fill; }
+.reward-background { left: 0; top: 0; width: 750px; height: 1334px; }
+.reward-title { left: 28px; top: 41px; width: 694px; height: 211px; }
+.reward-card { position: absolute; left: 29px; top: 285px; width: 693px; height: 247px; padding-left: 0; padding-right: 0; padding-top: 0; padding-bottom: 0; border-left-width: 0; border-right-width: 0; border-top-width: 0; border-bottom-width: 0; background-color: rgba(0, 0, 0, 0); }
+.reward-card--second { top: 562px; }
+.reward-card--third { top: 839px; }
+.reward-card-art { left: 0; top: 0; width: 693px; height: 247px; }
+/* Runtime updates only copy; card geometry remains UI Builder editable. */
+.reward-name { position: absolute; left: 405px; top: 50px; width: 257px; height: 70px; background-color: rgba(0, 0, 0, 0); color: rgb(49, 41, 65); font-size: 42px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-width: 3px; -unity-text-outline-color: rgb(255, 255, 255); }
+.reward-description { position: absolute; left: 80px; top: 177px; width: 533px; height: 55px; background-color: rgb(255, 249, 239); color: rgb(49, 41, 65); font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.reward-check { left: 588px; top: 9px; width: 93px; height: 64px; }
+.reward-card { opacity: 0.91; }
+.reward-card.is-selected { opacity: 1; }
+.is-hidden { display: none; }
+.reward-confirm-button { position: absolute; left: 193px; top: 1122px; width: 364px; height: 134px; border-left-width: 0; border-right-width: 0; border-top-width: 0; border-bottom-width: 0; background-color: rgba(0, 0, 0, 0); }
+.reward-confirm-text { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: white; font-size: 46px; -unity-font-style: bold; -unity-text-align: middle-center; -unity-text-outline-width: 4px; -unity-text-outline-color: rgb(56, 35, 18); }
+.reward-confirm-button:disabled { opacity: 0.5; }

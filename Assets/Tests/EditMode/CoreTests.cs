@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -6,35 +8,67 @@ namespace PinballRoguelite.Tests
     public sealed class CoreTests
     {
         [Test]
-        public void GeneratedMapHasReachableSingleBoss()
+        public void PlayerLaunchIsNotBlockedByTheLegacyShotCount()
         {
-            for (var seed = 0; seed < 100; seed++)
+            GameObject screenObject = new GameObject("GameplayScreenProbe");
+            try
             {
-                var map = TowerMapGenerator.Generate(seed);
-                Assert.That(TowerMapGenerator.ValidateRoutes(map), Is.True);
-                Assert.That(map.Layers.Count, Is.InRange(6, 8));
-                Assert.That(map.Layers[0].Count, Is.EqualTo(1));
-                Assert.That(map.Layers[0][0].Type, Is.EqualTo(MapNodeType.Normal));
-                Assert.That(map.Layers[^1].Count, Is.EqualTo(1));
-                Assert.That(map.Layers[^1][0].Type, Is.EqualTo(MapNodeType.Boss));
-                var hasElite = false;
-                var hasEvent = false;
-                var hasRest = false;
-                foreach (var layer in map.Layers) Assert.That(layer.Count, Is.LessThanOrEqualTo(4));
-                foreach (var layer in map.Layers)
-                foreach (var node in layer)
-                {
-                    hasElite |= node.Type == MapNodeType.Elite;
-                    hasEvent |= node.Type == MapNodeType.Event;
-                    hasRest |= node.Type == MapNodeType.Rest;
-                }
-                Assert.That(hasElite, Is.True);
-                Assert.That(hasEvent, Is.True);
-                Assert.That(hasRest, Is.True);
-                for (var index = 1; index < map.Layers.Count; index++)
-                foreach (var node in map.Layers[index])
-                    Assert.That(map.Layers[index - 1].Exists(parent => parent.Connections.Contains(node.Id)), Is.True);
+                GameplayScreen screen = screenObject.AddComponent<GameplayScreen>();
+                FieldInfo shotsUsed = typeof(GameplayScreen).GetField("<ShotsUsed>k__BackingField",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(shotsUsed, Is.Not.Null);
+                shotsUsed.SetValue(screen, 99);
+
+                Assert.That(screen.CanLaunchPlayerMarble, Is.True,
+                    "Player input must remain available after the old per-battle shot count; only an active launch, reward, result, or non-player turn may lock it.");
             }
+            finally
+            {
+                Object.DestroyImmediate(screenObject);
+            }
+        }
+
+        [Test]
+        public void LeftWallCoversTheEntireLeftMultiplierExit()
+        {
+            PinballBoard board = new PinballBoard();
+            try
+            {
+                board.Build(LevelConfig.For(BattleLevelType.Normal), 9021);
+
+                ScoringZone leftZone = null;
+                foreach (ScoringZone zone in board.Root.GetComponentsInChildren<ScoringZone>())
+                {
+                    if (leftZone == null || zone.transform.position.x < leftZone.transform.position.x)
+                        leftZone = zone;
+                }
+
+                BoxCollider2D leftWall = board.Root.Find("LeftWall").GetComponent<BoxCollider2D>();
+                BoxCollider2D leftZoneCollider = leftZone.GetComponent<BoxCollider2D>();
+                Assert.That(leftWall.bounds.min.y, Is.LessThanOrEqualTo(leftZoneCollider.bounds.min.y + .001f),
+                    "The left rim must cover the full left multiplier exit, leaving no corner pocket beside the first divider.");
+            }
+            finally
+            {
+                if (board.Root != null) Object.DestroyImmediate(board.Root.gameObject);
+            }
+        }
+
+        [Test]
+        public void LinearProgressionHasFourNormalLevelsAndOneBoss()
+        {
+            var run = new RunState();
+            run.StartNewRun();
+            Assert.That(run.Progression.levels.Length, Is.EqualTo(5));
+            for (int level = 1; level <= 5; level++)
+            {
+                BattleLevel active = run.ActiveLevel;
+                Assert.That(active.Number, Is.EqualTo(level));
+                Assert.That(active.Type, Is.EqualTo(level == 5 ? BattleLevelType.Boss : BattleLevelType.Normal));
+                Assert.That(run.CompleteLevel(active), Is.True);
+                Assert.That(run.CompleteLevel(active), Is.False);
+            }
+            Assert.That(run.ActiveLevel, Is.Null);
         }
 
         [Test]
@@ -96,22 +130,59 @@ namespace PinballRoguelite.Tests
         public void RunStateKeepsTwoChosenMarblesUntilANewRun()
         {
             var runState = new RunState();
-            runState.StartNewRun(2204);
+            runState.StartNewRun();
             Assert.That(runState.SetEquippedMarbles(new[] { MarbleCatalog.Gravity, MarbleCatalog.Lucky }), Is.True);
             Assert.That(runState.EquippedMarbleIds, Is.EqualTo(new[] { MarbleCatalog.Gravity, MarbleCatalog.Lucky }));
-            runState.StartNewRun(2205);
-            Assert.That(runState.EquippedMarbleIds, Is.EqualTo(new[] { MarbleCatalog.Normal, MarbleCatalog.Split }));
+            runState.StartNewRun();
+            Assert.That(runState.EquippedMarbleIds, Is.EqualTo(new[] { MarbleCatalog.Normal, MarbleCatalog.Normal }));
         }
 
         [Test]
-        public void NewRunCanActivateItsOpeningBattleWithoutOpeningTheMap()
+        public void OpeningCoreAndTriggerLevelsRespectRunRules()
+        {
+            RunState runState = new RunState();
+            runState.StartNewRun();
+
+            Assert.That(runState.ChooseOpeningCore(TriggerId.Explosion), Is.True);
+            Assert.That(runState.ChooseOpeningCore(TriggerId.Lifesteal), Is.False);
+            Assert.That(runState.Triggers.TryConsumePendingCore(out TriggerId pendingCore), Is.True);
+            Assert.That(pendingCore, Is.EqualTo(TriggerId.Explosion));
+            Assert.That(runState.ChooseOpeningCore(TriggerId.Chain), Is.False);
+
+            RunTriggerState triggerState = new RunTriggerState();
+            Assert.That(triggerState.TryInstall("R0C0", TriggerId.Explosion, 6), Is.True);
+            Assert.That(triggerState.TryUpgrade(TriggerId.Explosion, 3, out InstalledTrigger firstUpgrade), Is.True);
+            Assert.That(firstUpgrade.Level, Is.EqualTo(2));
+            Assert.That(triggerState.TryUpgrade(TriggerId.Explosion, 3, out InstalledTrigger secondUpgrade), Is.True);
+            Assert.That(secondUpgrade.Level, Is.EqualTo(3));
+            Assert.That(triggerState.CanUpgrade(TriggerId.Explosion, 3), Is.False);
+        }
+
+        [Test]
+        public void BehaviorStatsUseRecentLaunchesAndObservedSlotHeat()
+        {
+            LaunchBehaviorStats behavior = new LaunchBehaviorStats();
+            for (int index = 0; index < 20; index++)
+            {
+                behavior.RecordLaunch(index % 2 == 0 ? MarbleCatalog.Normal : MarbleCatalog.Gravity, .6f);
+                if (index < 10) behavior.RecordBumperHit(MarbleCatalog.Normal, "R2C2");
+            }
+
+            Assert.That(behavior.CompletedLaunches, Is.EqualTo(20));
+            Assert.That(behavior.GetMarbleUsage(MarbleCatalog.Normal), Is.EqualTo(.5f));
+            Assert.That(behavior.GetSlotHeat("R2C2", .1f), Is.EqualTo(.5f));
+            Assert.That(behavior.GetEquippedSlotHeat("R2C2", new[] { MarbleCatalog.Normal }, .1f), Is.EqualTo(.85f).Within(.0001f));
+        }
+
+        [Test]
+        public void NewRunActivatesItsOpeningBattle()
         {
             var runState = new RunState();
-            runState.StartNewRun(2206);
+            runState.StartNewRun();
 
-            Assert.That(runState.TryChooseOpeningNode(out MapNodeData openingNode), Is.True);
-            Assert.That(openingNode.Type, Is.EqualTo(MapNodeType.Normal));
-            Assert.That(runState.ActiveNode, Is.SameAs(openingNode));
+            var openingNode = runState.ActiveLevel;
+            Assert.That(openingNode.Type, Is.EqualTo(BattleLevelType.Normal));
+            Assert.That(runState.ActiveLevel, Is.SameAs(openingNode));
         }
 
         [Test]
@@ -130,6 +201,12 @@ namespace PinballRoguelite.Tests
         }
 
         [Test]
+        public void ExistingCombatEffectPoolStillOffersThreeUpgrades()
+        {
+            Assert.That(RunEffects.ChooseUpgrades(false, 90), Has.Count.EqualTo(3));
+        }
+
+        [Test]
         public void CombatBalanceUsesSharedCollisionCapAndLayeredHealth()
         {
             var score = new ScoreManager();
@@ -142,9 +219,9 @@ namespace PinballRoguelite.Tests
             score.SettleMarble(0, 1.5f);
             Assert.That(score.EffectiveCollisionCount, Is.EqualTo(8));
             Assert.That(score.FinishLaunch(), Is.EqualTo(48));
-            Assert.That(CombatBalanceConfig.CreateLevel(MapNodeType.Normal, 0, 8).TargetScore, Is.EqualTo(100));
-            Assert.That(CombatBalanceConfig.CreateLevel(MapNodeType.Elite, 2, 8).TargetScore, Is.EqualTo(190));
-            Assert.That(CombatBalanceConfig.CreateLevel(MapNodeType.Boss, 7, 8).TargetScore, Is.EqualTo(400));
+            Assert.That(CombatBalanceConfig.CreateLevel(BattleLevelType.Normal, 0, 8).TargetScore, Is.EqualTo(100));
+            Assert.That(CombatBalanceConfig.CreateLevel(BattleLevelType.Elite, 2, 8).TargetScore, Is.EqualTo(190));
+            Assert.That(CombatBalanceConfig.CreateLevel(BattleLevelType.Boss, 7, 8).TargetScore, Is.EqualTo(400));
         }
 
         [TestCase(750, 1334)]

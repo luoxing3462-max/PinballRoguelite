@@ -17,10 +17,14 @@ namespace PinballRoguelite
         public int MaxHealth { get; private set; } = 1;
         public int CurrentHealth { get; private set; } = 1;
         public int LastDamage { get; private set; }
+        /// <summary>The damage that actually changed HP after clamping at zero.</summary>
+        public int LastAppliedDamage { get; private set; }
         public const int DefaultPlayerMaxHealth = 100;
         public int PlayerMaxHealth { get; private set; } = DefaultPlayerMaxHealth;
         public int PlayerCurrentHealth { get; private set; } = DefaultPlayerMaxHealth;
         public float EnemyProgress { get; private set; }
+        public int EnemyCountdownSteps { get; private set; } = 5;
+        public int EnemyCountdownStep { get; private set; }
         public bool IsEnemyAtPlayer => EnemyProgress >= 0.999f;
         public float PlayerPositionX => GetRootNormalizedPosition(playerRoot, new Vector2(PlayerAnchorX, PlayerAnchorY)).x;
         public float EnemyPositionX => GetRootNormalizedPosition(enemyRoot, new Vector2(EnemyStartAnchorX, EnemyAnchorY)).x;
@@ -45,7 +49,7 @@ namespace PinballRoguelite
         private TMP_Text playerHealthLabel;
         private GameplayUiView view;
 
-        private MapNodeType levelType;
+        private BattleLevelType levelType;
         private Color enemyColor = GamePalette.Green;
         private int totalShots = 1;
         private Vector2 playerBasePosition;
@@ -77,24 +81,27 @@ namespace PinballRoguelite
             BuildPlayerHealthBar();
         }
 
-        public void Configure(MapNodeType newLevelType, string title, int maxHealth, Color accent, int shotLimit)
+        public void Configure(BattleLevelType newLevelType, string title, int maxHealth, Color accent, int shotLimit)
         {
             levelType = newLevelType;
             MaxHealth = Mathf.Max(1, maxHealth);
             CurrentHealth = MaxHealth;
             totalShots = Mathf.Max(1, shotLimit);
+            EnemyCountdownSteps = GetEnemyCountdownSteps(newLevelType);
+            EnemyCountdownStep = 0;
             LastDamage = 0;
+            LastAppliedDamage = 0;
             EnemyProgress = 0f;
             encounterLabel.text = $"{title} · 战斗区";
             encounterLabel.color = accent;
 
             switch (levelType)
             {
-                case MapNodeType.Elite:
+                case BattleLevelType.Elite:
                     enemyNameLabel.text = "铁甲尖兵";
                     enemyColor = GamePalette.Orange;
                     break;
-                case MapNodeType.Boss:
+                case BattleLevelType.Boss:
                     enemyNameLabel.text = "深渊巨像";
                     enemyColor = GamePalette.Red;
                     break;
@@ -110,6 +117,12 @@ namespace PinballRoguelite
             SetHealthFromTotal(0);
             ConfigurePlayerHealth(DefaultPlayerMaxHealth);
             SetHudState(0, 0, totalShots);
+        }
+
+        public void ResetEnemyCountdown()
+        {
+            EnemyCountdownStep = 0;
+            SetEnemyProgress(0f);
         }
 
         public void ConfigurePlayerHealth(int maxHealth)
@@ -138,6 +151,35 @@ namespace PinballRoguelite
             UpdateHealthVisual();
         }
 
+        /// <summary>Updates the aggregate enemy HUD for a multi-enemy prototype wave.</summary>
+        public void SetEnemyHealth(int currentHealth, int maximumHealth)
+        {
+            MaxHealth = Mathf.Max(1, maximumHealth);
+            CurrentHealth = Mathf.Clamp(currentHealth, 0, MaxHealth);
+            UpdateHealthVisual();
+        }
+
+        /// <summary>
+        /// A defense-volley resolves an entire player turn before enemies advance.  This keeps
+        /// the existing countdown owner while avoiding one countdown step per projectile.
+        /// </summary>
+        public void AdvanceEnemyCountdown()
+        {
+            if (CurrentHealth <= 0 || IsEnemyAtPlayer) return;
+            EnemyCountdownStep = Mathf.Min(EnemyCountdownSteps, EnemyCountdownStep + 1);
+            SetEnemyProgress((float)EnemyCountdownStep / EnemyCountdownSteps);
+        }
+
+        /// <summary>Applies a trigger's separate damage without changing the normal launch score.</summary>
+        public int ApplyImmediateEnemyDamage(int damage)
+        {
+            var healthBefore = CurrentHealth;
+            CurrentHealth = Mathf.Max(0, CurrentHealth - Mathf.Max(0, damage));
+            LastAppliedDamage = healthBefore - CurrentHealth;
+            UpdateHealthVisual();
+            return LastAppliedDamage;
+        }
+
         public IEnumerator PlayAttack(int damage, int shotIndex)
         {
             IsAnimating = true;
@@ -155,7 +197,7 @@ namespace PinballRoguelite
             var elapsed = 0f;
             while (elapsed < 0.28f)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var normalized = Mathf.Clamp01(elapsed / 0.28f);
                 var eased = normalized * normalized;
                 var anchor = Vector2.LerpUnclamped(start, target, eased);
@@ -164,14 +206,16 @@ namespace PinballRoguelite
             }
             Destroy(projectile.gameObject);
 
+            var enemyHealthBefore = CurrentHealth;
             CurrentHealth = Mathf.Max(0, CurrentHealth - LastDamage);
+            LastAppliedDamage = enemyHealthBefore - CurrentHealth;
             UpdateHealthVisual();
             view.ShowDamageFeedback(LastDamage > 0 ? $"攻击 -{LastDamage}" : "攻击被格挡");
 
             elapsed = 0f;
             while (elapsed < 0.36f)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var normalized = Mathf.Clamp01(elapsed / 0.36f);
                 var strength = 1f - normalized;
                 SetEnemyTint(Color.Lerp(enemyColor, Color.white, strength * 0.85f));
@@ -182,14 +226,18 @@ namespace PinballRoguelite
             SetEnemyTint(enemyColor);
             enemyRoot.anchoredPosition = GetEnemyRestingPosition();
 
-            if (CurrentHealth > 0)
+            // Once the enemy has reached the player it becomes a persistent attacker.
+            // Player shot count is reset after an enemy attack, so recalculating its
+            // progress from that count here would incorrectly send it back to spawn.
+            if (CurrentHealth > 0 && !IsEnemyAtPlayer)
             {
                 var startProgress = EnemyProgress;
-                var targetProgress = Mathf.Clamp01((float)shotIndex / totalShots);
+                EnemyCountdownStep = Mathf.Min(EnemyCountdownSteps, EnemyCountdownStep + 1);
+                var targetProgress = Mathf.Clamp01((float)EnemyCountdownStep / EnemyCountdownSteps);
                 elapsed = 0f;
                 while (elapsed < 0.28f)
                 {
-                    elapsed += Time.deltaTime;
+                    elapsed += Time.unscaledDeltaTime;
                     var normalized = Mathf.Clamp01(elapsed / 0.28f);
                     var eased = EaseOutBack(normalized);
                     SetEnemyProgress(Mathf.LerpUnclamped(startProgress, targetProgress, eased));
@@ -216,7 +264,7 @@ namespace PinballRoguelite
             var elapsed = 0f;
             while (elapsed < 0.28f)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var normalized = Mathf.Clamp01(elapsed / 0.28f);
                 var anchor = Vector2.LerpUnclamped(start, target, normalized * normalized);
                 SetAnchor(projectile.rectTransform, anchor.x, anchor.y);
@@ -224,14 +272,16 @@ namespace PinballRoguelite
             }
             Destroy(projectile.gameObject);
 
+            var playerHealthBefore = PlayerCurrentHealth;
             PlayerCurrentHealth = Mathf.Max(0, PlayerCurrentHealth - LastDamage);
+            LastAppliedDamage = playerHealthBefore - PlayerCurrentHealth;
             UpdatePlayerHealthVisual();
             view.ShowDamageFeedback(LastDamage > 0 ? $"怪物攻击 -{LastDamage}" : "怪物攻击被格挡");
 
             elapsed = 0f;
             while (elapsed < 0.28f)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var strength = 1f - Mathf.Clamp01(elapsed / 0.28f);
                 playerRoot.anchoredPosition = playerBasePosition + new Vector2(-Mathf.Sin(strength * Mathf.PI * 6f) * 10f * strength, 0f);
                 yield return null;
@@ -319,7 +369,7 @@ namespace PinballRoguelite
             }
 
             CreateCircle("Shadow", enemyRoot, new Color(0f, 0f, 0f, 0.35f), new Vector2(88f, 22f), new Vector2(0f, -40f));
-            if (levelType == MapNodeType.Boss)
+            if (levelType == BattleLevelType.Boss)
             {
                 CreateCircle("Aura", enemyRoot, new Color(enemyColor.r, enemyColor.g, enemyColor.b, 0.35f),
                     new Vector2(104f, 104f), Vector2.zero);
@@ -331,7 +381,7 @@ namespace PinballRoguelite
                 CreateFixedImage("CrownRight", enemyRoot, GamePalette.Yellow, new Vector2(20f, 28f),
                     new Vector2(23f, 43f), 18f);
             }
-            else if (levelType == MapNodeType.Elite)
+            else if (levelType == BattleLevelType.Elite)
             {
                 CreateCircle("ArmorBorder", enemyRoot, GamePalette.Hex("FED7AA"), new Vector2(94f, 94f), Vector2.zero);
                 AddEnemyTintPart(CreateCircle("Armor", enemyRoot, enemyColor, new Vector2(82f, 82f), Vector2.zero));
@@ -344,11 +394,11 @@ namespace PinballRoguelite
                 AddEnemyTintPart(CreateCircle("Body", enemyRoot, enemyColor, new Vector2(82f, 82f), Vector2.zero));
             }
 
-            CreateCircle("EyeLeft", enemyRoot, GamePalette.Hex(levelType == MapNodeType.Boss ? "FEF2F2" : "F0FDF4"),
+            CreateCircle("EyeLeft", enemyRoot, GamePalette.Hex(levelType == BattleLevelType.Boss ? "FEF2F2" : "F0FDF4"),
                 new Vector2(11f, 11f), new Vector2(-14f, 8f));
-            CreateCircle("EyeRight", enemyRoot, GamePalette.Hex(levelType == MapNodeType.Boss ? "FEF2F2" : "F0FDF4"),
+            CreateCircle("EyeRight", enemyRoot, GamePalette.Hex(levelType == BattleLevelType.Boss ? "FEF2F2" : "F0FDF4"),
                 new Vector2(11f, 11f), new Vector2(14f, 8f));
-            CreateFixedImage("Mouth", enemyRoot, GamePalette.Hex(levelType == MapNodeType.Boss ? "7F1D1D" : "14532D"),
+            CreateFixedImage("Mouth", enemyRoot, GamePalette.Hex(levelType == BattleLevelType.Boss ? "7F1D1D" : "14532D"),
                 new Vector2(32f, 6f), new Vector2(0f, -17f), 0f);
         }
 
@@ -362,9 +412,9 @@ namespace PinballRoguelite
                 Destroy(child);
             }
 
-            for (var index = 0; index <= totalShots; index++)
+            for (var index = 0; index <= EnemyCountdownSteps; index++)
             {
-                var ratio = (float)index / totalShots;
+                var ratio = (float)index / EnemyCountdownSteps;
                 var anchorX = Mathf.Lerp(EnemyStartAnchorX, EnemyEndAnchorX, ratio);
                 var marker = CreateCircle($"Step{index}", markerRoot, GamePalette.Hex("64748B"),
                     new Vector2(13f, 13f), Vector2.zero);
@@ -379,6 +429,16 @@ namespace PinballRoguelite
             EnemyProgress = Mathf.Clamp01(value);
             enemyRoot.anchoredPosition = GetEnemyRestingPosition();
             UpdateStepMarkers();
+        }
+
+        private static int GetEnemyCountdownSteps(BattleLevelType type)
+        {
+            switch (type)
+            {
+                case BattleLevelType.Boss: return 7;
+                case BattleLevelType.Elite: return 6;
+                default: return 5;
+            }
         }
 
         private Vector2 GetEnemyRestingPosition()
@@ -400,7 +460,7 @@ namespace PinballRoguelite
         {
             for (var index = 0; index < stepMarkers.Count; index++)
             {
-                var ratio = totalShots > 0 ? (float)index / totalShots : 0f;
+                var ratio = EnemyCountdownSteps > 0 ? (float)index / EnemyCountdownSteps : 0f;
                 stepMarkers[index].color = ratio <= EnemyProgress + 0.001f
                     ? GamePalette.Hex("FB7185")
                     : GamePalette.Hex("64748B");

@@ -1,0 +1,46 @@
+.store-viewport {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center; justify-content: center;
+    overflow: hidden; background-color: #394369; color: #fff3dd;
+    font-size: 25px;
+    -unity-font-definition: url("project://database/Assets/UI/Gameplay/Fonts/%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK.ttf?fileID=12800000&guid=80bfaea041b4e4f479ccada26d5be8c6&type=3#%E6%96%B9%E6%AD%A3%E7%B2%97%E5%9C%86_GBK");
+}
+.store-artboard { width: 750px; height: 1334px; padding: 32px; flex-shrink: 0; }
+.store-header, .store-tabs, .store-item-row, .store-actions { flex-direction: row; align-items: center; }
+.store-header { margin-bottom: 20px; }
+.store-title { font-size: 42px; margin-left: 16px; -unity-font-style: bold; flex-grow: 1; }
+.store-balance { color: #ffe098; margin-right: 8px; font-size: 27px; }
+.store-button {
+    background-color: #e6d4f7; color: #3d2854;
+    border-color: #674789; border-width: 2px; border-radius: 14px;
+    min-height: 56px; white-space: normal; margin: 4px;
+}
+.store-button:hover, .store-button:focus { border-color: #b47722; }
+.store-back { width: 68px; height: 66px; font-size: 45px; }
+.store-tab { flex-grow: 1; flex-basis: 0; min-width: 0; font-size: 23px; }
+.store-selected, .store-primary { background-color: #f9d889; }
+.store-developer .unity-popup-field__input { background-color: #675881; border-radius: 11px; }
+.store-developer .unity-popup-field__text { color: #fff0cd; }
+.store-content .unity-scroller--vertical { width: 10px; margin-left: 4px; }
+.store-content .unity-scroller__low-button, .store-content .unity-scroller__high-button { display: none; }
+.store-content .unity-scroller--vertical .unity-base-slider__tracker { background-color: #4c567d; border-radius: 4px; }
+.store-content .unity-scroller--vertical .unity-base-slider__dragger { background-color: #a38ac6; border-width: 0; border-radius: 4px; }
+.store-content { flex-grow: 1; min-height: 0; margin-top: 14px; }
+.store-item {
+    flex-shrink: 0; color: #382747; background-color: #fff0cd;
+    border-width: 4px; border-color: #3e305b; border-radius: 22px;
+    margin-bottom: 16px; padding: 16px 18px;
+}
+.store-item-art { width: 84px; height: 84px; margin-right: 16px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.store-item-text { flex-grow: 1; min-width: 0; }
+.store-item-title { font-size: 30px; -unity-font-style: bold; white-space: normal; }
+.store-body { white-space: normal; font-size: 23px; }
+.store-state { color: #6e537e; white-space: normal; font-size: 21px; }
+.store-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.store-actions Button { min-width: 132px; padding: 6px 13px; }
+.store-developer { margin-top: 10px; color: #ffe098; }
+.store-feedback { color: #ffe098; min-height: 31px; white-space: normal; }
+.store-empty { color: #f0e0ff; margin: 18px; white-space: normal; }
+.store-compact { padding: 21px; }
+.store-compact .store-tab { font-size: 19px; }
+.store-compact .store-item-art { width: 60px; height: 60px; }
