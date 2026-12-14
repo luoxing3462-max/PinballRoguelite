@@ -55,7 +55,7 @@ namespace PinballRoguelite.Tests
         }
 
         [Test]
-        public void LinearProgressionHasFourNormalLevelsAndOneBoss()
+        public void LegacyCatalogueStillContainsTheEliteAndFinalBoss()
         {
             var run = new RunState();
             run.StartNewRun();
@@ -64,11 +64,25 @@ namespace PinballRoguelite.Tests
             {
                 BattleLevel active = run.ActiveLevel;
                 Assert.That(active.Number, Is.EqualTo(level));
-                Assert.That(active.Type, Is.EqualTo(level == 5 ? BattleLevelType.Boss : BattleLevelType.Normal));
+                Assert.That(active.Type, Is.EqualTo(level == 5 ? BattleLevelType.Boss : level == 3 ? BattleLevelType.Elite : BattleLevelType.Normal));
                 Assert.That(run.CompleteLevel(active), Is.True);
                 Assert.That(run.CompleteLevel(active), Is.False);
             }
             Assert.That(run.ActiveLevel, Is.Null);
+        }
+
+        [Test]
+        public void ContinuousLevelIdsDoNotWrapAtThemeBoundaries()
+        {
+            for (int id = 1; id <= 1001; id++)
+            {
+                var level = BattleProgression.ForLevel(id);
+                Assert.That(level.LevelId, Is.EqualTo(id));
+                Assert.That(level.Encounter.normalMin, Is.Positive);
+                Assert.That(level.Encounter.normalPool, Has.Length.EqualTo(level.Encounter.normalMin));
+                foreach (var monster in level.Encounter.normalPool)
+                    Assert.That(monster, Is.Not.Null.And.Not.Empty);
+            }
         }
 
         [Test]

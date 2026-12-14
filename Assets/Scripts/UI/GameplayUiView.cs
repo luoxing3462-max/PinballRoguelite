@@ -306,7 +306,7 @@ namespace PinballRoguelite
         }
 
         public void ShowResult(bool success, bool boss, int currentScore, int target, Action continuePressed,
-            Action retryPressed, Action restartPressed, bool v4 = false, string goldSummary = null)
+            Action retryPressed, Action restartPressed, bool v4 = false, string goldSummary = null, int levelId = 0)
         {
             _resultOverlay.SetActive(true);
             _victoryPanel.SetActive(success);
@@ -321,6 +321,11 @@ namespace PinballRoguelite
                     : "目标积分已达成，选择一项强化后返回地图继续前进。");
                 _victoryScoreText.text = v4 ? GameText.Format("剩余弹药  {0}", currentScore) : GameText.Format("关卡得分  {0} / {1}", currentScore, target);
                 _victoryPrimaryText.text = boss ? (v4 ? GameText.Tr("返回主页") : GameText.Tr("再来一局")) : GameText.Tr("选择强化");
+                if (levelId > 0)
+                {
+                    _victoryTitleText.text = $"LEVEL {levelId}  {GameText.Tr("关卡通过")}";
+                    _victoryPrimaryText.text = GameText.IsEnglish ? "Next Level" : "确定";
+                }
                 _victoryPrimaryButton.onClick.RemoveAllListeners();
                 _victoryPrimaryButton.onClick.AddListener(() =>
                 {
@@ -330,7 +335,7 @@ namespace PinballRoguelite
                 return;
             }
 
-            _defeatTitleText.text = GameText.Tr("挑战失败");
+            _defeatTitleText.text = (levelId > 0 ? $"LEVEL {levelId}  " : "") + GameText.Tr("挑战失败");
             if (goldSummary != null) _defeatMessageText.fontSize = 24;
             _defeatMessageText.text = goldSummary ?? (v4 ? GameText.Tr("弹药已经用完，场上还有存活怪物。") : "玩家生命值已经归零，调整弹珠路线后再试一次。");
             _defeatScoreText.text = v4 ? GameText.Format("剩余弹药  {0}", 0) : GameText.Format("关卡得分  {0} / {1}", currentScore, target);

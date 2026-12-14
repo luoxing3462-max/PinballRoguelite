@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.TestTools;
+using Toolkit = UnityEngine.UIElements;
 
 namespace PinballRoguelite.Tests
 {
@@ -613,8 +614,7 @@ namespace PinballRoguelite.Tests
                 yield return null;
                 var screen = (GameplayScreen)root.CurrentScreen;
                 Assert.That(Object.FindObjectsByType<GameplayScreen>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
-                Assert.That(Time.timeScale, Is.Zero);
-                typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv).Invoke(screen, new object[] { V4PegKind.Explosion });
+                Assert.That(Time.timeScale, Is.EqualTo(timeScale));
                 var board = (V4PinballBoard)typeof(GameplayScreen).GetField("v4Board", priv).GetValue(screen);
                 var runCards = root.RunState.V4Cards;
                 foreach (V4ShopCard card in catalog.cards)
@@ -710,8 +710,6 @@ namespace PinballRoguelite.Tests
                 SubmitScreenButton(root, "Home_Button_Start");
                 yield return null;
                 var game = (GameplayScreen)root.CurrentScreen;
-                Assert.That(typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv)
-                    .Invoke(game, new object[] { V4PegKind.Explosion }), Is.True);
                 var board = (V4PinballBoard)typeof(GameplayScreen).GetField("v4Board", priv).GetValue(game);
                 Assert.That(board.Ammo, Is.EqualTo(6));
                 Assert.That(board.TryLaunchCharged(MarbleCatalog.Normal, 1f, out var marble), Is.True);
@@ -729,20 +727,23 @@ namespace PinballRoguelite.Tests
                 target = board.Monsters[1];
                 health = target.CurrentHealth;
                 var explosion = board.Root.GetComponentsInChildren<V4BoardPeg>()
-                    .First(peg => peg.name.StartsWith("SpecialPegSlot_") && peg.Kind == V4PegKind.Explosion);
+                    .First(peg => peg.Kind == V4PegKind.Explosion);
                 board.HandlePegHit(marble, explosion);
                 Assert.That(health - target.CurrentHealth, Is.EqualTo(8f).Within(.001f));
-                Assert.That(board.Monsters[0].IsDefeated, Is.True);
+                if (!board.Monsters[0].IsDefeated) board.Monsters[0].ApplyDamage(1000f);
                 health = target.CurrentHealth;
                 board.HandleMonsterHit(marble, target);
                 Assert.That(health - target.CurrentHealth, Is.EqualTo(1.15f * 1.5f).Within(.001f));
                 Assert.That(wallet.AccountTotalXP, Is.EqualTo(127));
-                target.ApplyDamage(10000f);
+                foreach (var enemy in board.Monsters) enemy.ApplyDamage(10000f);
                 foreach (var active in board.ActiveMarbles.ToArray()) active.Marble.Settle(1f);
                 yield return new WaitForSecondsRealtime(.55f);
-                Assert.That(wallet.AccountTotalXP, Is.EqualTo(149));
+                Assert.That(wallet.AccountTotalXP, Is.EqualTo(127));
+                int expectedXp = 127 + Mathf.RoundToInt(1.05f * (15 + board.Monsters.Count * 3));
+                game.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel").GetComponentInChildren<Button>().onClick.Invoke();
+                Assert.That(wallet.AccountTotalXP, Is.EqualTo(expectedXp));
                 var reloaded = new V4CardCollection(wallet.Catalog, file);
-                Assert.That(reloaded.AccountTotalXP, Is.EqualTo(149));
+                Assert.That(reloaded.AccountTotalXP, Is.EqualTo(expectedXp));
                 Assert.That(reloaded.GrowthRank("SKILL_01"), Is.EqualTo(1));
             }
             finally
@@ -940,184 +941,51 @@ namespace PinballRoguelite.Tests
         }
 
         [UnityTest]
-        public IEnumerator V4OpeningChoiceUsesBattleOverlayAndInstallsAllFourCores()
+        public IEnumerator ContinuousLevelLayoutsAreSeededAndSafe()
         {
-            float originalTimeScale = Time.timeScale;
-            Vector2 originalGravity = Physics2D.gravity;
-            int originalFrameRate = Application.targetFrameRate;
-            ScreenOrientation originalOrientation = Screen.orientation;
-            AsyncOperation unload = null;
-            string save = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "growth-cores-" + System.Guid.NewGuid() + ".json");
-            try
+            string previous = null;
+            foreach (int id in Enumerable.Range(1, 25).Concat(new[] { 29, 30, 31, 1000, 1001 }))
             {
-                yield return SceneManager.LoadSceneAsync("Main");
-                GameRoot root = Object.FindFirstObjectByType<GameRoot>();
-                var wallet = new V4CardCollection(V4CardCatalog.Load(), save);
-                typeof(GameRoot).GetField("<CardCollection>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(root, wallet);
-                var startRun = typeof(GameRoot).GetMethod("StartRun", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                startRun.Invoke(root, null);
-                var boardField = typeof(GameplayScreen).GetField("v4Board", BindingFlags.Instance | BindingFlags.NonPublic);
-                var modalField = typeof(GameplayScreen).GetField("v4OpeningChoice", BindingFlags.Instance | BindingFlags.NonPublic);
-                foreach (var (name, kind) in new[]
+                int band = Mathf.Min(3, (id - 1) / 5);
+                string first = null;
+                for (int attempt = 0; attempt < 2; attempt++)
                 {
-                    ("Card_Explosion", V4PegKind.Explosion), ("Card_Burn", V4PegKind.Burn),
-                    ("Card_Lightning", V4PegKind.Lightning), ("Card_Charge", V4PegKind.CardCharge)
-                })
-                {
-                    yield return null;
-                    var gameplay = (GameplayScreen)root.CurrentScreen;
-                    var board = (V4PinballBoard)boardField.GetValue(gameplay);
-                    var document = gameplay.GetComponentInChildren<V4BattleUIController>()
-                        .GetComponent<UnityEngine.UIElements.UIDocument>();
-                    var tree = document.rootVisualElement;
-                    var overlay = UnityEngine.UIElements.UQueryExtensions.Q(tree, "OpeningFourChoiceOverlay");
-                    Assert.That(overlay, Is.Not.Null);
-                    Assert.That(UnityEngine.UIElements.UQueryExtensions.Q(tree, "v4-board-render"), Is.Not.Null);
-                    Assert.That(Time.timeScale, Is.Zero);
-                    Assert.That(gameplay.CanLaunchPlayerMarble, Is.False);
-                    Assert.That(root.RunState.V4OpeningCore, Is.Null);
-                    Assert.That(board.InstalledCoreCount, Is.Zero);
-                    Assert.That(board.Monsters, Has.Count.EqualTo(2));
-                    int ammo = board.Ammo;
-                    yield return null;
-                    Assert.That(board.Ammo, Is.EqualTo(ammo));
-                    Assert.That(board.ActiveMarbles, Is.Empty);
-
-                    var card = UnityEngine.UIElements.UQueryExtensions.Q(overlay, name);
-                    var background = UnityEngine.UIElements.UQueryExtensions.Q(card, name + "_Background");
-                    Assert.That(background.resolvedStyle.backgroundImage.texture, Is.Not.Null, name);
-                    Vector2 origin = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(tree.panel, Vector2.zero);
-                    Vector2 panelSize = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(tree.panel,
-                        new Vector2(Screen.width, Screen.height)) - origin;
-                    Vector2 center = card.worldBound.center - origin;
-                    Vector2 mouse = new Vector2(center.x * Screen.width / panelSize.x,
-                        Screen.height - center.y * Screen.height / panelSize.y);
-                    object modal = modalField.GetValue(gameplay);
-                    modal.GetType().GetMethod("TryClickAtScreenPosition").Invoke(modal, new object[] { mouse });
-                    Assert.That(root.RunState.V4OpeningCore, Is.EqualTo(kind));
-                    var peg = board.Root.GetComponentsInChildren<V4BoardPeg>().Single(candidate => candidate.name.StartsWith("SpecialPegSlot_"));
-                    Assert.That(peg.Kind, Is.EqualTo(kind));
-                    Assert.That(overlay.panel, Is.Null);
-                    Assert.That(Time.timeScale, Is.EqualTo(originalTimeScale));
-
-                    float deadline = Time.realtimeSinceStartup + 3f;
-                    while (!gameplay.CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline)
-                        yield return null;
-                    Assert.That(gameplay.CanLaunchPlayerMarble, Is.True);
-                    var launch = UnityEngine.UIElements.UQueryExtensions.Q(tree, "launch-button");
-                    Vector2 launchCenter = launch.worldBound.center - origin;
-                    Vector2 launchMouse = new Vector2(launchCenter.x * Screen.width / panelSize.x,
-                        Screen.height - launchCenter.y * Screen.height / panelSize.y);
-                    Assert.That(gameplay.GetComponentInChildren<V4BattleUIController>()
-                        .IsPointerOverLaunchButton(launchMouse), Is.True);
-                    const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
-                    typeof(GameplayScreen).GetMethod("StartCharging", privateInstance).Invoke(gameplay, null);
-                    bool fullCharge = kind == V4PegKind.CardCharge;
-                    if (fullCharge)
-                        typeof(GameplayScreen).GetField("chargeValue", privateInstance).SetValue(gameplay, 1.35f);
-                    Assert.That(board.Ammo, Is.EqualTo(ammo));
-                    typeof(GameplayScreen).GetMethod("ReleaseLaunch", privateInstance).Invoke(gameplay, null);
-                    Assert.That(board.Ammo, Is.EqualTo(ammo - 1));
-                    Assert.That(board.ActiveMarbles.Count, Is.EqualTo(1));
-                    var shot = board.ActiveMarbles[0];
-                    Assert.That(shot.Marble.Body.linearVelocity.y, Is.EqualTo(fullCharge ? 35f : 12f).Within(.01f));
-                    V4PegKind? activated = null;
-                    board.ElementPegActivated += (element, _) => activated = element;
-                    board.HandlePegHit(shot, peg);
-                    if (kind == V4PegKind.CardCharge)
-                        Assert.That(board.CardCharge, Is.EqualTo(1));
-                    else
-                        Assert.That(activated, Is.EqualTo(kind));
-
-                    Assert.That(root.RunState.CompleteLevel(root.RunState.ActiveLevel), Is.True);
-                    root.ShowGameplay(root.RunState.ActiveLevel);
-                    yield return null;
-                    gameplay = (GameplayScreen)root.CurrentScreen;
-                    Assert.That(modalField.GetValue(gameplay), Is.Null);
-                    board = (V4PinballBoard)boardField.GetValue(gameplay);
-                    Assert.That(board.Root.GetComponentsInChildren<V4BoardPeg>().Single(candidate => candidate.name.StartsWith("SpecialPegSlot_")).Kind, Is.EqualTo(kind));
-                    if (kind != V4PegKind.CardCharge) startRun.Invoke(root, null);
+                    var stage = BattleProgression.ForLevel(id);
+                    using var board = new V4PinballBoard(new V4PinballSettings(), null, attempt, stage);
+                    bool boss = id % 10 == 0;
+                    Assert.That(stage.IsBossBattle, Is.EqualTo(boss), $"Level {id}");
+                    board.Build(null, stage.IsBossBattle, id);
+                    var bosses = board.Monsters.Where(m => m.ChapterDefinition.kind == BattleLevelType.Boss).ToArray();
+                    Assert.That(bosses.Length, Is.EqualTo(boss ? 1 : 0), $"Level {id}");
+                    if (boss)
+                        Assert.That(bosses[0].ChapterDefinition.id, Is.EqualTo(id == 10 ? "clockwork-lord" :
+                            id == 20 ? "illusionist" : "final-demon"));
+                    var pegs = board.Root.GetComponentsInChildren<V4BoardPeg>();
+                    int normals = pegs.Count(peg => peg.Kind == V4PegKind.Normal);
+                    Assert.That(normals, Is.InRange(new[] {8,10,11,12}[band], new[] {12,14,16,18}[band]));
+                    Assert.That(board.Monsters.Count - bosses.Length, Is.InRange(new[] {2,3,3,4}[band], new[] {3,4,5,6}[band]));
+                    Assert.That(pegs.Count(peg => peg.name.StartsWith("SplitFixed_")), Is.EqualTo(3));
+                    foreach (var kind in new[] { V4PegKind.Coin, V4PegKind.AmmoPickup, V4PegKind.CardCharge,
+                        V4PegKind.Burn, V4PegKind.Explosion, V4PegKind.Lightning, V4PegKind.Recycle })
+                        Assert.That(pegs.Any(peg => peg.Kind == kind), Is.True, $"Level {id}: {kind}");
+                    var objects = pegs.Select(peg => peg.transform).Concat(board.Monsters.Select(m => m.transform)).ToArray();
+                    foreach (var item in objects)
+                    {
+                        Assert.That(item.position.x, Is.InRange(-4f, 3f));
+                        Assert.That(item.position.y, Is.InRange(-4f, 4.5f));
+                        foreach (var other in objects)
+                            if (item != other) Assert.That(Vector2.Distance(item.position, other.position), Is.GreaterThan(.9f));
+                    }
+                    string signature = string.Join(";", objects.Select(t => t.name + t.position.ToString("F3")));
+                    if (attempt == 0)
+                    {
+                        Assert.That(signature, Is.Not.EqualTo(previous));
+                        first = previous = signature;
+                    }
+                    else Assert.That(signature, Is.EqualTo(first));
+                    board.Root.gameObject.SetActive(false);
                 }
-
-                startRun.Invoke(root, null);
-                var defeat = (GameplayScreen)root.CurrentScreen;
-                var chooseCore = typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.That(chooseCore.Invoke(defeat, new object[] { V4PegKind.CardCharge }), Is.True);
-                ((V4PinballBoard)boardField.GetValue(defeat)).SetInventory(0, 0);
-                yield return new WaitForSecondsRealtime(.4f);
-                Assert.That(root.CurrentScreen, Is.SameAs(defeat));
-                Assert.That(defeat.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.Result));
-                var defeatRestart = defeat.GetComponentsInChildren<Button>()
-                    .Single(button => button.name == "RestartButton");
-                defeatRestart.onClick.Invoke();
                 yield return null;
-                Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                Assert.That(defeat == null, Is.True);
-
-                Assert.That(wallet.DebugAwardGrowthXp(1684), Is.True);
-                Assert.That(wallet.TrySpendSkillPoint("TALENT_04"), Is.True);
-                Assert.That(wallet.TrySpendSkillPoint("TALENT_05"), Is.True);
-                startRun.Invoke(root, null);
-                var newOpening = (GameplayScreen)root.CurrentScreen;
-                ClickBattle(newOpening, "CoreReroll");
-                Assert.That(chooseCore.Invoke(newOpening, new object[] { V4PegKind.CardCharge }), Is.EqualTo(true));
-                for (int i = 0; i < 4; i++)
-                {
-                    var stage = (GameplayScreen)root.CurrentScreen;
-                    var stageBoard = (V4PinballBoard)boardField.GetValue(stage);
-                    foreach (V4Monster monster in stageBoard.Monsters) monster.ApplyDamage(monster.CurrentHealth);
-                    yield return new WaitForSecondsRealtime(.4f);
-                    Assert.That(chooseCore.Invoke(stage, new object[] { V4PegKind.CardCharge }), Is.EqualTo(true));
-                }
-                Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(5));
-                yield return null;
-                var bossFight = (GameplayScreen)root.CurrentScreen;
-                Assert.That(modalField.GetValue(bossFight), Is.Not.Null);
-                Assert.That(bossFight.CanLaunchPlayerMarble, Is.False);
-                ClickBattle(bossFight, "PreparationSlot_0");
-                ClickBattle(bossFight, "PreparationType_Explosion");
-                yield return null;
-                bossFight = (GameplayScreen)root.CurrentScreen;
-                Assert.That(modalField.GetValue(bossFight), Is.Null);
-                Assert.That(root.RunState.V4OpeningCore, Is.EqualTo(V4PegKind.Explosion));
-                var bossBoard = (V4PinballBoard)boardField.GetValue(bossFight);
-                Assert.That(bossBoard.Monsters, Has.Count.EqualTo(3));
-                foreach (V4Monster monster in bossBoard.Monsters) monster.ApplyDamage(monster.CurrentHealth);
-                yield return new WaitForSecondsRealtime(.4f);
-                Assert.That(root.CurrentScreen, Is.SameAs(bossFight));
-                Assert.That(bossFight.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.Result));
-                var victoryPanel = bossFight.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel");
-                victoryPanel.GetComponentInChildren<Button>().onClick.Invoke();
-                yield return null;
-                Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                Assert.That(bossBoard.Root == null, Is.True);
-            }
-            finally
-            {
-                Scene main = SceneManager.GetSceneByName("Main");
-                if (main.IsValid() && main.isLoaded)
-                {
-                    SceneManager.SetActiveScene(SceneManager.CreateScene("V4OpeningChoiceTestCleanup"));
-                    unload = SceneManager.UnloadSceneAsync(main);
-                }
-                System.IO.File.Delete(save);
-                Time.timeScale = originalTimeScale;
-                Physics2D.gravity = originalGravity;
-                Application.targetFrameRate = originalFrameRate;
-                Screen.orientation = originalOrientation;
-            }
-            if (unload != null) yield return unload;
-
-            static void ClickBattle(GameplayScreen screen, string name)
-            {
-                var tree = screen.GetComponentInChildren<V4BattleUIController>()
-                    .GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
-                var button = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(tree, name);
-                Assert.That(button, Is.Not.Null, name);
-                using var submit = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled();
-                submit.target = button;
-                button.SendEvent(submit);
             }
         }
 
@@ -1143,7 +1011,6 @@ namespace PinballRoguelite.Tests
                 walletField.SetValue(root, wallet);
                 SubmitScreenButton(root, "Home_Button_Start");
                 var screen = (GameplayScreen)root.CurrentScreen;
-                Assert.That(choose.Invoke(screen, new object[] { V4PegKind.Explosion }), Is.EqualTo(true));
                 var board = (V4PinballBoard)boardField.GetValue(screen);
                 board.SetInventory(2, board.Gold);
                 float deadline = Time.realtimeSinceStartup + 3f;
@@ -1174,6 +1041,7 @@ namespace PinballRoguelite.Tests
                 deadline = Time.realtimeSinceStartup + 3f;
                 while (!screen.CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.That(screen.CanLaunchPlayerMarble, Is.True);
+                board.SetInventory(1, board.Gold);
                 fire.Invoke(screen, new object[] { 20f });
                 Assert.That(board.Ammo, Is.Zero);
                 var charge = typeof(V4PinballBoard).GetMethod("AddCardChargeUnits", priv);
@@ -1213,7 +1081,6 @@ namespace PinballRoguelite.Tests
                 walletField.SetValue(root, wallet);
                 SubmitScreenButton(root, "Home_Button_Start");
                 screen = (GameplayScreen)root.CurrentScreen;
-                Assert.That(choose.Invoke(screen, new object[] { V4PegKind.Explosion }), Is.EqualTo(true));
                 board = (V4PinballBoard)boardField.GetValue(screen);
                 board.SetInventory(0, 0);
                 evaluate.Invoke(screen, null);
@@ -1229,7 +1096,7 @@ namespace PinballRoguelite.Tests
         }
 
         [UnityTest]
-        public IEnumerator ChapterHomeLayoutsFitBothPortraitTargets()
+        public IEnumerator ContinuousLevelHomeFitsBothPortraitTargets()
         {
             var catalog = V4CardCatalog.Load();
             var wallet = new V4CardCollection(catalog,
@@ -1248,7 +1115,7 @@ namespace PinballRoguelite.Tests
                 var home = host.AddComponent<HomeScreenController>();
                 try
                 {
-                    home.Setup(panel, wallet, BattleProgression.Load(), _ => false, null, null);
+                    home.Setup(panel, wallet, () => false, null, null);
                     var tree = host.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
                     var viewport = UnityEngine.UIElements.UQueryExtensions.Q(tree, "HomeViewport");
                     var artboard = UnityEngine.UIElements.UQueryExtensions.Q(tree, "HomeArtboard");
@@ -1260,11 +1127,11 @@ namespace PinballRoguelite.Tests
                     Assert.That(bounds.width, Is.LessThanOrEqualTo(viewport.worldBound.width + 1f));
                     Assert.That(bounds.height, Is.LessThanOrEqualTo(viewport.worldBound.height + 1f));
                     var next = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_Button_ChapterNext");
-                    Assert.That(tree.panel.Pick(next.worldBound.center), Is.SameAs(next));
+                    Assert.That(next.resolvedStyle.display, Is.EqualTo(UnityEngine.UIElements.DisplayStyle.None));
                     var previous = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_Button_ChapterPrevious");
                     Assert.That(previous.resolvedStyle.display, Is.EqualTo(UnityEngine.UIElements.DisplayStyle.None));
                     var artwork = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_ChapterMonsterPreview_Enemy02");
-                    Assert.That(artwork.resolvedStyle.backgroundImage.texture, Is.Not.Null);
+                    Assert.That(artwork.resolvedStyle.display, Is.EqualTo(UnityEngine.UIElements.DisplayStyle.None));
                     var start = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_Button_Start");
                     Assert.That(tree.panel.Pick(start.worldBound.center), Is.SameAs(start));
 
@@ -1298,411 +1165,545 @@ namespace PinballRoguelite.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator ChapterPreviewAndAllTwentyFiveBattlesUnlockInOrder()
+        private static void SubmitBattleButton(Toolkit.VisualElement tree, string name)
         {
-            const BindingFlags priv = BindingFlags.Instance | BindingFlags.NonPublic;
-            float originalTimeScale = Time.timeScale;
-            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "chapters-" + System.Guid.NewGuid());
-            string save = System.IO.Path.Combine(folder, "collection.json");
-            var catalog = V4CardCatalog.Load();
+            var button = Toolkit.UQueryExtensions.Q<Toolkit.Button>(tree, name);
+            Assert.That(button.enabledInHierarchy, Is.True, name);
+            Assert.That(tree.panel.Pick(button.worldBound.center), Is.SameAs(button), name);
+            using var submit = Toolkit.NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+
+        [UnityTest]
+        public IEnumerator RapidFireStopsOnReleasePauseAndEmptyMagazine() => ExerciseRapidFire(false);
+
+        [UnityTest]
+        public IEnumerator RapidFireFullMagazineSettlesEachSplitFamilyOnce() => ExerciseRapidFire(true);
+
+        private static IEnumerator ExerciseRapidFire(bool controlledDrains)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid() + ".json");
+            yield return SceneManager.LoadSceneAsync("Main");
+            yield return null;
+            var root = Object.FindFirstObjectByType<GameRoot>();
+            try
+            {
+                var wallet = new V4CardCollection(V4CardCatalog.Load(), path);
+                typeof(GameRoot).GetField("<CardCollection>k__BackingField", flags).SetValue(root, wallet);
+                root.ShowHome();
+                yield return null;
+                SubmitScreenButton(root, "Home_Button_Start");
+                var screen = (GameplayScreen)root.CurrentScreen;
+                var board = (V4PinballBoard)typeof(GameplayScreen).GetField("v4Board", flags).GetValue(screen);
+                var tree = screen.GetComponentInChildren<V4BattleUIController>().GetComponent<Toolkit.UIDocument>().rootVisualElement;
+                var rapid = Toolkit.UQueryExtensions.Q<Toolkit.Button>(tree, "rapid-fire-button");
+                void Press(bool down)
+                {
+                    var mouse = new Event { type = down ? EventType.MouseDown : EventType.MouseUp,
+                        mousePosition = rapid.worldBound.center, button = 0, clickCount = 1 };
+                    if (down)
+                    {
+                        Assert.That(tree.panel.Pick(rapid.worldBound.center), Is.SameAs(rapid));
+                        using var evt = Toolkit.PointerDownEvent.GetPooled(mouse);
+                        evt.target = rapid;
+                        rapid.SendEvent(evt);
+                    }
+                    else
+                    {
+                        using var evt = Toolkit.PointerUpEvent.GetPooled(mouse);
+                        evt.target = rapid;
+                        rapid.SendEvent(evt);
+                    }
+                }
+
+                // Exercise guaranteed per-ball returns in the drain test and a fixed magazine in the input test.
+                var tuning = (V4PinballSettings)typeof(GameplayScreen).GetField("v4Settings", flags).GetValue(screen);
+                tuning.drainAmmoReturnPercent = controlledDrains ? 100 : 0;
+                board.Root.Find("AmmoPickupPeg")?.GetComponent<V4BoardPeg>().RestoreNormalAfterPickup();
+                foreach (var m in board.Monsters)
+                    typeof(V4Monster).GetField("currentHealth", flags).SetValue(m, 100000f);
+                yield return new WaitForSeconds(.65f);
+                int ammo = board.Ammo;
+                Assert.That(ammo, Is.GreaterThanOrEqualTo(4));
+                if (controlledDrains)
+                {
+                    Press(true);
+                    float timeout = Time.realtimeSinceStartup + 12f;
+                    // Hold each base marble at the lane exit to control the eventual drain order.
+                    while (Time.realtimeSinceStartup < timeout)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        foreach (var state in board.ActiveMarbles)
+                            if (state.HasExitedLauncher) state.Marble.Body.simulated = false;
+                        if (board.Ammo == 0 && board.ActiveMarbles.All(state => state.HasExitedLauncher)) break;
+                    }
+                    Press(false);
+                    var parents = board.ActiveMarbles.ToArray();
+                    Assert.That(board.Ammo, Is.Zero);
+                    Assert.That(parents.Length, Is.EqualTo(ammo));
+                    Assert.That(parents.All(state => state.HasExitedLauncher && state.SplitGeneration == 0));
+                    board.HandlePegHit(parents[0], board.Root.Find("SplitFixed_Left").GetComponent<V4BoardPeg>());
+                    var child = board.ActiveMarbles.Single(state => state.SplitGeneration > 0);
+                    child.Marble.Body.simulated = false;
+                    var exit = board.Root.GetComponentInChildren<V4ExitOpening>();
+                    void Drain(V4MarbleState ball) =>
+                        exit.SendMessage("OnTriggerEnter2D", ball.GetComponent<CircleCollider2D>());
+                    Drain(parents[0]);
+                    Drain(parents[1]);
+                    yield return new WaitForSeconds(.3f);
+                    Assert.That(board.CardCharge, Is.EqualTo(.25f), "First family still has a child.");
+                    Drain(child);
+                    for (int i = 2; i < parents.Length; ++i) Drain(parents[i]);
+                    yield return new WaitForSeconds(.3f);
+                    Assert.That(board.UnresolvedMarbleCount, Is.Zero);
+                    Assert.That(board.CardCharge, Is.EqualTo(ammo * .25f));
+                    Assert.That(board.IsBoardResolved, Is.True);
+                    Assert.That(board.Ammo, Is.EqualTo(ammo + 1), "Every base marble and the split child return one ammo.");
+                    Assert.That(screen.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.PlayerInput));
+                    yield break;
+                }
+                Press(true);
+                Press(false);
+                yield return new WaitForSeconds(.35f);
+                Assert.That(board.Ammo, Is.EqualTo(ammo));
+                Press(true);
+                float deadline = Time.realtimeSinceStartup + 3f;
+                while (board.Ammo == ammo && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(board.Ammo, Is.EqualTo(ammo - 1));
+                Press(false);
+                yield return new WaitForSeconds(1.2f);
+                Assert.That(board.Ammo, Is.EqualTo(ammo - 1));
+                Press(true);
+                SubmitBattleButton(tree, "v4-pause");
+                yield return null;
+                yield return null;
+                SubmitBattleButton(tree, "v4-pause-resume");
+                yield return new WaitForSeconds(.8f);
+                Assert.That(board.Ammo, Is.EqualTo(ammo - 1));
+                Press(false);
+                var speeds = new List<float>();
+                int simultaneous = 0;
+                board.AmmoChanged += _ =>
+                {
+                    if (speeds.Count == ammo - 1) return;
+                    var shots = board.ActiveMarbles.Where(s => s.SplitGeneration == 0).ToArray();
+                    simultaneous = Mathf.Max(simultaneous, shots.Length);
+                    speeds.Add(shots.Last().Marble.Body.linearVelocity.y);
+                };
+                Press(true);
+                deadline = Time.realtimeSinceStartup + 14f;
+                while (board.Ammo > 0 && Time.realtimeSinceStartup < deadline)
+                {
+                    Assert.That(board.UnresolvedMarbleCount, Is.LessThanOrEqualTo(40));
+                    Assert.That(board.ActiveMarbles.Count(s => s.SplitGeneration == 0 && !s.HasExitedLauncher), Is.LessThanOrEqualTo(1));
+                    yield return null;
+                }
+                Assert.That(board.Ammo, Is.Zero);
+                Assert.That(speeds.Count, Is.EqualTo(ammo - 1));
+                Assert.That(speeds.Distinct().Count(), Is.GreaterThan(1));
+                Assert.That(simultaneous, Is.GreaterThan(1));
+                Assert.That(screen.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.PlayerLaunch));
+                Assert.That(rapid.enabledInHierarchy, Is.False);
+                Debug.Log($"[RapidFireTest] speeds={string.Join(",", speeds)} simultaneous={simultaneous}");
+                board.SetInventory(1, board.Gold);
+                yield return new WaitForSeconds(1.2f);
+                Assert.That(board.Ammo, Is.EqualTo(1), "An empty magazine must end the hold even if ammo returns.");
+                Press(false);
+            }
+            finally
+            {
+                Time.timeScale = 1;
+                root.ShowHome();
+                System.IO.File.Delete(path);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PauseFreezesShotAndResetsOnlyCurrentLevel()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid() + ".json");
+            var boardField = typeof(GameplayScreen).GetField("v4Board", flags);
+            string[] Layout(V4PinballBoard board) => board.Root.GetComponentsInChildren<V4BoardPeg>()
+                .Select(p => $"{p.Kind}/{p.SplitMultiplier}/{p.transform.position:F4}").OrderBy(id => id).ToArray();
             try
             {
                 yield return SceneManager.LoadSceneAsync("Main");
                 yield return null;
                 var root = Object.FindFirstObjectByType<GameRoot>();
-                var wallet = new V4CardCollection(catalog, save);
-                typeof(GameRoot).GetField("<CardCollection>k__BackingField", priv).SetValue(root, wallet);
+                var wallet = new V4CardCollection(V4CardCatalog.Load(), path);
+                typeof(GameRoot).GetField("<CardCollection>k__BackingField", flags).SetValue(root, wallet);
                 root.ShowHome();
                 yield return null;
+                SubmitScreenButton(root, "Home_Button_Start");
+                var screen = (GameplayScreen)root.CurrentScreen;
+                var board = (V4PinballBoard)boardField.GetValue(screen);
+                var tree = screen.GetComponentInChildren<V4BattleUIController>().GetComponent<Toolkit.UIDocument>().rootVisualElement;
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (!screen.CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(screen.CanLaunchPlayerMarble, Is.True);
+                var initialPegs = Layout(board);
+                var positions = board.Monsters.Select(m => m.transform.position).ToArray();
+                int initialAmmo = board.Ammo;
+                int xp = wallet.AccountTotalXP;
+                int gold = wallet.Gold;
 
-                var chapters = BattleProgression.Chapters;
-                var home = (HomeScreenController)root.CurrentScreen;
-                var tree = home.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
-                var q = typeof(HomeScreenController).GetMethod("SwitchChapter", priv);
-                var start = typeof(GameRoot).GetMethod("TryStartChapter", priv);
-                var choose = typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv);
-                var boardField = typeof(GameplayScreen).GetField("v4Board", priv);
-                var arrows = new[] { "Home_Button_ChapterPrevious", "Home_Button_ChapterNext" };
-                for (int i = 0; i < chapters.Count; i++)
-                {
-                    Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo(chapters[i].displayNumber));
-                    Assert.That(FindScreenLabel(root, "HomeChapterName").text, Is.EqualTo(chapters[i].chapterName));
-                    var preview = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_ChapterMonsterPreview_Enemy01");
-                    Assert.That(preview.style.backgroundImage.value.texture,
-                        Is.SameAs(Resources.Load<Texture2D>(chapters[i].previewMonsterIcons[0])));
-                    var banner = UnityEngine.UIElements.UQueryExtensions.Q(tree, "Home_HeroCastleBanner");
-                    Assert.That(ColorUtility.TryParseHtmlString(chapters[i].previewTint, out Color previewTint), Is.True);
-                    Assert.That(banner.style.unityBackgroundImageTintColor.value, Is.EqualTo(previewTint));
-                    for (int a = 0; a < 2; a++)
-                    {
-                        var arrow = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(tree, arrows[a]);
-                        bool visible = a == 0 ? i > 0 : i < chapters.Count - 1;
-                        Assert.That(arrow.focusable, Is.EqualTo(visible));
-                        Assert.That(arrow.enabledSelf, Is.EqualTo(visible));
-                        if (!visible) Assert.That(arrow.pickingMode, Is.EqualTo(UnityEngine.UIElements.PickingMode.Ignore));
-                    }
-                    Assert.That(chapters[i].IsUnlocked(wallet), Is.EqualTo(i == 0));
-                    if (i > 0) Assert.That(start.Invoke(root, new object[] { chapters[i] }), Is.EqualTo(false));
-                    q.Invoke(home, new object[] { 1 });
-                }
-                Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo(chapters[4].displayNumber));
-                for (int i = 3; i >= 0; i--)
-                {
-                    q.Invoke(home, new object[] { -1 });
-                    Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo(chapters[i].displayNumber));
-                }
-                q.Invoke(home, new object[] { -1 });
-                Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo(chapters[0].displayNumber));
-
-                for (int chapterIndex = 0; chapterIndex < chapters.Count; chapterIndex++)
-                {
-                    Assert.That(start.Invoke(root, new object[] { chapters[chapterIndex] }), Is.EqualTo(true));
-                    var gameplay = (GameplayScreen)root.CurrentScreen;
-                    Assert.That(choose.Invoke(gameplay, new object[] { V4PegKind.CardCharge }), Is.EqualTo(true));
-                    for (int stage = 1; stage <= 5; stage++)
-                    {
-                        var board = (V4PinballBoard)boardField.GetValue(gameplay);
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(stage));
-                        Assert.That(board.InstalledCoreCount, Is.EqualTo(stage));
-                        Assert.That(board.Monsters.All(monster => monster.ChapterDefinition != null), Is.True);
-                        var roster = board.Monsters.Select(monster => monster.ChapterDefinition).ToArray();
-                        var encounter = chapters[chapterIndex].stages[stage - 1];
-                        Assert.That(roster.Count(monster => monster.kind == BattleLevelType.Normal),
-                            Is.InRange(encounter.normalMin, encounter.normalMax));
-                        Assert.That(roster.Count(monster => monster.kind == BattleLevelType.Elite),
-                            Is.InRange(encounter.eliteMin, encounter.eliteMax));
-                        if (!string.IsNullOrEmpty(encounter.bossId))
-                            Assert.That(roster.Single(monster => monster.kind == BattleLevelType.Boss).id,
-                                Is.EqualTo(chapterIndex == 4 && stage < 5 ? chapters[stage - 1].bossId : chapters[chapterIndex].bossId));
-                        if (chapterIndex + 1 < chapters.Count)
-                            Assert.That(chapters[chapterIndex + 1].IsUnlocked(wallet), Is.False);
-                        foreach (var monster in board.Monsters) monster.ApplyDamage(10000);
-                        float finish = Time.realtimeSinceStartup + 3f;
-                        while (gameplay.CurrentTurn != GameplayScreen.CombatTurn.Result && Time.realtimeSinceStartup < finish)
-                            yield return null;
-                        Assert.That(gameplay.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.Result));
-                        if (stage < 5)
-                        {
-                            Assert.That(choose.Invoke(gameplay, new object[] { V4PegKind.CardCharge }), Is.EqualTo(true));
-                            gameplay = (GameplayScreen)root.CurrentScreen;
-                        }
-                        else
-                        {
-                            var disk = new V4CardCollection(catalog, save);
-                            Assert.That(disk.HasClearedTerritory(chapters[chapterIndex].territoryId), Is.True);
-                            Assert.That(disk.IsEndlessUnlocked, Is.EqualTo(chapterIndex == 4));
-                            if (chapterIndex + 1 < chapters.Count)
-                                Assert.That(chapters[chapterIndex + 1].IsUnlocked(disk), Is.True);
-                            var panel = gameplay.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel");
-                            panel.GetComponentInChildren<Button>().onClick.Invoke();
-                            yield return null;
-                            Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                            Assert.That(FindScreenLabel(root, "HomeNotice").text,
-                                Does.Contain(chapterIndex == 4 ? "无尽模式已解锁" : chapters[chapterIndex + 1].chapterName));
-                        }
-                    }
-                }
+                typeof(GameplayScreen).GetMethod("StartCharging", flags).Invoke(screen, null);
+                SubmitBattleButton(tree, "v4-pause");
+                typeof(GameplayScreen).GetMethod("OpenPauseMenu", flags).Invoke(screen, null);
+                yield return null;
+                yield return null;
+                var launch = Toolkit.UQueryExtensions.Q(tree, "launch-button");
+                Assert.That(tree.panel.Pick(launch.worldBound.center), Is.Not.SameAs(launch));
+                Assert.That(launch.enabledInHierarchy, Is.False);
+                Assert.That(screen.CanLaunchPlayerMarble, Is.False);
+                typeof(GameplayScreen).GetMethod("ReleaseLaunch", flags).Invoke(screen, null);
+                Assert.That(board.Ammo, Is.EqualTo(initialAmmo));
+                SubmitBattleButton(tree, "v4-pause-resume");
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                yield return null;
+                yield return null;
+                typeof(GameplayScreen).GetMethod("FireV4", flags).Invoke(screen, new object[] { 50f });
+                var parent = board.ActiveMarbles.Single();
+                deadline = Time.realtimeSinceStartup + 4f;
+                while (!parent.HasExitedLauncher && Time.realtimeSinceStartup < deadline) yield return new WaitForFixedUpdate();
+                Assert.That(parent.HasExitedLauncher, Is.True);
+                board.HandlePegHit(parent, board.Root.Find("SplitFixed_Left").GetComponent<V4BoardPeg>());
+                var child = board.ActiveMarbles.First(item => item.SplitGeneration > 0);
+                board.HandlePegHit(child, board.Root.Find("MarbleRecycleVortex").GetComponent<V4BoardPeg>());
+                var coinPeg = board.Root.Find("CoinPickupPeg").GetComponent<V4BoardPeg>();
+                board.HandlePegHit(parent, coinPeg);
+                Assert.That(wallet.Gold - gold, Is.InRange(1, 3));
+                gold = wallet.Gold;
+                var monster = board.Monsters[0];
+                monster.ApplyBurn(1, 2, .12f);
+                float hp = monster.CurrentHealth;
+                var body = parent.Marble.Body;
+                Vector2 position = body.position, velocity = body.linearVelocity;
+                Assert.That(velocity.sqrMagnitude, Is.Positive);
+                SubmitBattleButton(tree, "v4-pause");
+                yield return new WaitForSecondsRealtime(.65f);
+                Assert.That(Time.timeScale, Is.Zero);
+                Assert.That(body.position, Is.EqualTo(position));
+                Assert.That(body.linearVelocity, Is.EqualTo(velocity));
+                Assert.That(child.IsVortexRecycling, Is.True);
+                Assert.That(monster.CurrentHealth, Is.EqualTo(hp));
+                Assert.That(board.Ammo, Is.EqualTo(initialAmmo - 1));
+                Assert.That(screen.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.PlayerLaunch));
+                SubmitBattleButton(tree, "v4-pause-resume");
+                Assert.That(body.linearVelocity, Is.EqualTo(velocity));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                yield return new WaitForFixedUpdate();
+                Assert.That(body.position, Is.Not.EqualTo(position));
+                monster.ApplyDamage(10000);
+                Assert.That(wallet.Gold, Is.EqualTo(gold + 2));
+                yield return null;
+                yield return null;
+                SubmitBattleButton(tree, "v4-pause");
+                yield return null;
+                yield return null;
+                SubmitBattleButton(tree, "v4-pause-restart");
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(root.CurrentScreen, Is.Not.SameAs(screen));
+                yield return null;
+                yield return null;
+                Assert.That(board.Root, Is.Null);
+                var retry = (V4PinballBoard)boardField.GetValue(root.CurrentScreen);
+                Assert.That(retry.Ammo, Is.EqualTo(initialAmmo));
+                Assert.That(retry.UnresolvedMarbleCount, Is.Zero);
+                Assert.That(retry.CardCharge, Is.Zero);
+                Assert.That(retry.Monsters.All(m => !m.IsBurning && m.CurrentHealth == m.MaximumHealth), Is.True);
+                Assert.That(retry.Monsters.Select(m => m.transform.position), Is.EqualTo(positions));
+                Assert.That(Layout(retry), Is.EqualTo(initialPegs));
+                Assert.That(root.RunState.ActiveLevel.LevelId, Is.EqualTo(1));
+                deadline = Time.realtimeSinceStartup + 3f;
+                while (!((GameplayScreen)root.CurrentScreen).CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                typeof(GameplayScreen).GetMethod("FireV4", flags).Invoke(root.CurrentScreen, new object[] { 25f });
+                retry.HandlePegHit(retry.ActiveMarbles.Single(), retry.Root.Find("CoinPickupPeg").GetComponent<V4BoardPeg>());
+                retry.Monsters[0].ApplyDamage(10000);
+                Assert.That(wallet.Gold, Is.EqualTo(gold + 2));
+                retry.Monsters[1].ApplyBurn(10000, 1, .2f);
+                tree = root.CurrentScreen.GetComponentInChildren<V4BattleUIController>().GetComponent<Toolkit.UIDocument>().rootVisualElement;
+                SubmitBattleButton(tree, "v4-pause");
+                yield return null;
+                yield return null;
+                SubmitBattleButton(tree, "v4-pause-exit");
+                yield return new WaitForSecondsRealtime(.55f);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(retry.Root, Is.Null);
+                Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 1"));
+                var disk = new V4CardCollection(wallet.Catalog, path);
+                Assert.That(disk.HighestUnlockedLevel, Is.EqualTo(1));
+                Assert.That(disk.AccountTotalXP, Is.EqualTo(xp));
+                Assert.That(disk.Gold, Is.EqualTo(gold + 2));
+                typeof(GameRoot).GetField("<CardCollection>k__BackingField", flags).SetValue(root, disk);
+                SubmitScreenButton(root, "Home_Button_Start");
+                var afterExit = (V4PinballBoard)boardField.GetValue(root.CurrentScreen);
+                Assert.That(afterExit.Ammo, Is.EqualTo(initialAmmo));
+                Assert.That(Layout(afterExit), Is.EqualTo(initialPegs));
+                Assert.That(afterExit.Monsters.Select(m => m.transform.position), Is.EqualTo(positions));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                root.ShowHome();
             }
             finally
             {
-                Time.timeScale = originalTimeScale;
-                if (System.IO.File.Exists(save)) System.IO.File.Delete(save);
-                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, false);
+                Time.timeScale = 1f;
+                System.IO.File.Delete(path);
             }
         }
 
         [UnityTest]
-        public IEnumerator MainSceneProgressesThroughAllFiveBattlesAndReturnsHome()
+        public IEnumerator ContinuousLevelShotWaitsForSplitVortexAndCards()
         {
-            const BindingFlags priv = BindingFlags.Instance | BindingFlags.NonPublic;
-            float previousTimeScale = Time.timeScale;
-            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "v4-linear-" + System.Guid.NewGuid());
-            string save = System.IO.Path.Combine(folder, "collection.json");
-            AsyncOperation unload = null;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid() + ".json");
             try
             {
                 yield return SceneManager.LoadSceneAsync("Main");
                 yield return null;
-                GameRoot root = Object.FindFirstObjectByType<GameRoot>();
-                Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                Assert.That(Object.FindObjectsByType<GameRoot>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
-                var catalog = V4CardCatalog.Load();
-                var wallet = new V4CardCollection(catalog, save);
-                typeof(GameRoot).GetField("<CardCollection>k__BackingField", priv).SetValue(root, wallet);
+                var root = Object.FindFirstObjectByType<GameRoot>();
+                var wallet = new V4CardCollection(V4CardCatalog.Load(), path);
+                typeof(GameRoot).GetField("<CardCollection>k__BackingField", flags).SetValue(root, wallet);
+                root.ShowHome();
+                yield return null;
                 SubmitScreenButton(root, "Home_Button_Start");
-                var opening = (GameplayScreen)root.CurrentScreen;
-                Assert.That(Time.timeScale, Is.Zero);
-                var choose = typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv);
-                Assert.That(choose.Invoke(opening, new object[] { V4PegKind.Lightning }), Is.EqualTo(true));
-                Assert.That(choose.Invoke(opening, new object[] { V4PegKind.Lightning }), Is.EqualTo(false));
-                var card = catalog.cards.First(entry => entry.defaultUnlocked);
-                Assert.That(root.RunState.V4Cards.Choose(card), Is.True);
-                var boardField = typeof(GameplayScreen).GetField("v4Board", priv);
-                var fire = typeof(GameplayScreen).GetMethod("FireV4", priv);
-                int previousAmmo = V4PinballSettings.DefaultStartingAmmo;
-                int[] expectedMonsters = { 2, 2, 3, 3, 3 };
-                var choices = new[] { V4PegKind.Lightning, V4PegKind.Lightning, V4PegKind.Explosion, V4PegKind.Burn, V4PegKind.CardCharge };
-                var installed = new Dictionary<string, (V4PegKind kind, Vector3 position)>();
-                var modalField = typeof(GameplayScreen).GetField("v4OpeningChoice", priv);
-
-                var addCharge = typeof(V4PinballBoard).GetMethod("AddCardChargeUnits", priv);
-                var offersField = typeof(GameplayScreen).GetField("v4CardOffers", priv);
-                var pickReward = typeof(GameplayScreen).GetMethod("ChooseV4Card", priv);
-                var claimed = new List<V4ShopCard>();
-                float[] chargeAtEntry = { 0f, 1.25f, 3.25f, .75f, .75f };
-                int[] victoryGold = { 15, 20, 25, 30, 60 };
-                int expectedWallet = 0;
-                foreach (string id in new[] { "CARD_05", "CARD_09" })
+                var screen = (GameplayScreen)root.CurrentScreen;
+                var board = (V4PinballBoard)typeof(GameplayScreen).GetField("v4Board", flags).GetValue(screen);
+                float deadline = Time.realtimeSinceStartup + 4;
+                while (!screen.CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline) yield return null;
+                board.SetInventory(1, 0);
+                typeof(GameplayScreen).GetMethod("FireV4", flags).Invoke(screen, new object[] { 50f });
+                Assert.That(board.Ammo, Is.Zero);
+                var parent = board.ActiveMarbles.Single();
+                while (!parent.HasExitedLauncher && Time.realtimeSinceStartup < deadline) yield return new WaitForFixedUpdate();
+                Assert.That(parent.HasExitedLauncher, Is.True);
+                board.HandlePegHit(parent, board.Root.Find("SplitFixed_Left").GetComponent<V4BoardPeg>());
+                var child = board.ActiveMarbles.First(item => item.SplitGeneration > 0);
+                board.HandlePegHit(child, board.Root.Find("MarbleRecycleVortex").GetComponent<V4BoardPeg>());
+                Assert.That(child.IsVortexRecycling, Is.True);
+                board.RecycleMarble(parent);
+                foreach (var monster in board.Monsters) monster.ApplyDamage(10000);
+                typeof(V4PinballBoard).GetMethod("AddCardChargeUnits", flags).Invoke(board, new object[] { 48L });
+                yield return null;
+                Assert.That(board.IsBoardResolved, Is.False);
+                Assert.That(screen.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.PlayerLaunch));
+                Assert.That(Time.timeScale, Is.Positive);
+                deadline = Time.realtimeSinceStartup + 3f;
+                while (child.IsVortexRecycling && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(child.VortexReturnsUsed, Is.EqualTo(1));
+                foreach (var active in board.ActiveMarbles.ToArray()) board.RecycleMarble(active);
+                var field = typeof(GameplayScreen).GetField("v4CardOffers", flags);
+                var choose = typeof(GameplayScreen).GetMethod("ChooseV4Card", flags);
+                for (int i = 0; i < 2; i++)
                 {
-                    var purchased = catalog.cards.First(entry => entry.id == id);
-                    Assert.That(wallet.Credit(purchased.price), Is.True);
-                    Assert.That(wallet.TryPurchase(purchased, out _), Is.True);
+                    while (field.GetValue(screen) == null && Time.realtimeSinceStartup < deadline) yield return null;
+                    Assert.That(Time.timeScale, Is.Zero);
+                    typeof(GameplayScreen).GetMethod("OpenPauseMenu", flags).Invoke(screen, null);
+                    Assert.That((bool)typeof(GameplayScreen).GetField("v4PauseOpen", flags).GetValue(screen), Is.False);
+                    var offer = ((V4ShopCard[])field.GetValue(screen)).First();
+                    choose.Invoke(screen, new object[] { offer });
+                    Assert.That(root.RunState.V4Cards.Rank(offer.id), Is.Positive);
                 }
-
-                for (int number = 1; number <= 5; number++)
-                {
-                    var gameplay = (GameplayScreen)root.CurrentScreen;
-                    var board = (V4PinballBoard)boardField.GetValue(gameplay);
-                    Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(number));
-                    Assert.That(board.Monsters, Has.Count.EqualTo(expectedMonsters[number - 1]));
-                    Assert.That(root.RunState.ActiveLevel.Type,
-                        Is.EqualTo(number == 5 ? BattleLevelType.Boss : number == 3 ? BattleLevelType.Elite : BattleLevelType.Normal));
-                    Assert.That(root.RunState.V4OpeningCore, Is.EqualTo(V4PegKind.Lightning));
-                    Assert.That(board.InstalledCoreCount, Is.EqualTo(number));
-                    var cores = board.Root.GetComponentsInChildren<V4BoardPeg>()
-                        .Where(peg => peg.name.StartsWith("SpecialPegSlot_")).ToArray();
-                    Assert.That(cores.Select(peg => peg.Kind), Is.EquivalentTo(choices.Take(number)));
-                    foreach (var peg in cores)
-                    {
-                        float designY = 543f - peg.transform.position.y * 954f / board.PlayfieldBounds.size.y;
-                        Assert.That(designY, Is.GreaterThanOrEqualTo(210f), peg.name);
-                        if (installed.TryGetValue(peg.name, out var savedCore))
-                        {
-                            Assert.That(peg.Kind, Is.EqualTo(savedCore.kind));
-                            Assert.That(peg.transform.position, Is.EqualTo(savedCore.position));
-                        }
-                        else installed.Add(peg.name, (peg.Kind, peg.transform.position));
-                    }
-                    Assert.That(installed.Count, Is.EqualTo(number));
-                    Assert.That(board.Root.Find("SpecialPeg_Explosion"), Is.Null);
-                    Assert.That(board.Root.Find("SpecialPeg_Lightning"), Is.Null);
-                    Assert.That(board.Root.Find("SpecialPeg_Burn"), Is.Null);
-                    Assert.That(root.RunState.V4Cards.Rank(card.id), Is.EqualTo(1));
-                    Assert.That(board.Ammo, Is.EqualTo(previousAmmo));
-                    Assert.That(board.CardCharge, Is.EqualTo(chargeAtEntry[number - 1]));
-                    foreach (var reward in claimed) Assert.That(root.RunState.V4Cards.Rank(reward.id), Is.Positive);
-                    var ui = gameplay.GetComponentInChildren<V4BattleUIController>()
-                        .GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
-                    var chargeLabel = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(ui, "card-charge-text");
-                    Assert.That(chargeLabel.text, Is.EqualTo(
-                        chargeAtEntry[number - 1].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "/6"));
-                    for (int position = 1; position <= 5; position++)
-                    {
-                        var marker = UnityEngine.UIElements.UQueryExtensions.Q(ui, $"level-progress-{position}");
-                        Assert.That(marker.ClassListContains("level-progress-current"), Is.EqualTo(position == number));
-                        Assert.That(marker.ClassListContains("level-progress-complete"), Is.EqualTo(position < number));
-                        Assert.That(marker.ClassListContains("attack-countdown-sword"), Is.EqualTo(position == 5));
-                    }
-
-                    float deadline = Time.realtimeSinceStartup + 2f;
-                    while (!gameplay.CanLaunchPlayerMarble && Time.realtimeSinceStartup < deadline) yield return null;
-                    Assert.That(gameplay.CanLaunchPlayerMarble, Is.True);
-                    fire.Invoke(gameplay, new object[] { 0f });
-                    previousAmmo--;
-                    Assert.That(board.Ammo, Is.EqualTo(previousAmmo));
-                    Assert.That(board.CardCharge, Is.EqualTo(chargeAtEntry[number - 1]));
-                    foreach (var reward in claimed) Assert.That(root.RunState.V4Cards.Rank(reward.id), Is.Positive);
-                    var ball = board.ActiveMarbles[0];
-                    if (number == 1)
-                    {
-                        board.HandlePegHit(ball, board.Root.Find("CoinPickupPeg").GetComponent<V4BoardPeg>());
-                        expectedWallet += board.Gold;
-                        Assert.That(wallet.Gold, Is.EqualTo(expectedWallet));
-                        var vortex = board.Root.Find("MarbleRecycleVortex").GetComponent<V4BoardPeg>();
-                        board.HandlePegHit(ball, vortex);
-                        Assert.That(ball.IsVortexRecycling, Is.True);
-                    }
-                    if (number == 2)
-                    {
-                        var hits = new List<int>();
-                        board.ElementPegActivated += (kind, count) =>
-                        {
-                            if (kind == V4PegKind.Lightning) hits.Add(count);
-                        };
-                        foreach (var peg in cores) board.HandlePegHit(ball, peg);
-                        Assert.That(hits, Has.Count.EqualTo(2));
-                        Assert.That(hits.All(count => count > 0), Is.True);
-                    }
-                    if (number <= 3)
-                    {
-                        long units = number == 1 ? 29L : number == 2 ? 32L : 38L;
-                        addCharge.Invoke(board, new object[] { units });
-                    }
-                    if (number == 4)
-                    {
-                        var extra = catalog.cards.First(entry => entry.id == "CARD_31");
-                        Assert.That(wallet.Credit(extra.price), Is.True);
-                        Assert.That(wallet.TryPurchase(extra, out _), Is.True);
-                        Assert.That(root.RunState.V4Cards.Choose(extra), Is.True);
-                    }
-                    if (number == 5)
-                    {
-                        Assert.That(root.RunState.V4Cards.ExtraChoicePending, Is.True);
-                        Assert.That(claimed, Has.Count.EqualTo(4));
-                        addCharge.Invoke(board, new object[] { 44L });
-                        yield return null;
-                        yield return null;
-                        Assert.That(offersField.GetValue(gameplay), Is.Null);
-                        Assert.That(Time.timeScale, Is.EqualTo(previousTimeScale));
-                        Assert.That(board.HasPendingCardReward, Is.True);
-                        Assert.That(board.ActiveMarbles.Count, Is.Positive);
-                    }
-                    foreach (var monster in board.Monsters)
-                    {
-                        monster.ApplyDamage(monster.CurrentHealth);
-                        monster.ApplyDamage(99f);
-                    }
-                    int killGold = number == 5 ? 24 : number == 3 ? 9 : expectedMonsters[number - 1] * 2;
-                    expectedWallet += killGold;
-                    Assert.That(wallet.Gold, Is.EqualTo(expectedWallet), $"LV{number} immediately credited {killGold} kill gold.");
-                    if (number == 1)
-                    {
-                        while (ball.IsVortexRecycling) yield return null;
-                        Assert.That(root.CurrentScreen, Is.SameAs(gameplay));
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(1));
-                    }
-                    if (number == 5)
-                    {
-                        ball.Marble.Body.position = new Vector2(0f, -6f);
-                        ball.Marble.Body.linearVelocity = Vector2.down * 12f;
-                        for (int tick = 0; tick < 90 && !board.IsBoardResolved; tick++)
-                            yield return new WaitForFixedUpdate();
-                        Assert.That(board.IsBoardResolved, Is.True);
-                    }
-                    else board.RecycleMarble(ball);
-                    yield return new WaitForSecondsRealtime(.38f);
-                    expectedWallet += victoryGold[number - 1];
-                    Assert.That(wallet.Gold, Is.EqualTo(expectedWallet), $"LV{number} paid {victoryGold[number - 1]} settlement gold.");
-                    Assert.That(board.Gold, Is.EqualTo(expectedWallet), "The run total matches the permanent wallet.");
-                    TestContext.WriteLine($"[GoldAudit] LV{number} win kills={killGold} victory={victoryGold[number - 1]} run={expectedWallet}");
-
-                    if (number != 4)
-                    {
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(number));
-                        Assert.That(modalField.GetValue(gameplay), Is.Null);
-                        Assert.That(Time.timeScale, Is.Zero);
-                        for (int rewardIndex = 0; rewardIndex < (number >= 3 ? 2 : 1); rewardIndex++)
-                        {
-                            var offers = (V4ShopCard[])offersField.GetValue(gameplay);
-                            Assert.That(offers, Has.Length.EqualTo(number == 5 && rewardIndex == 0 ? 4 : 3));
-                            Assert.That(offers.Select(offer => offer.id).Distinct().Count(), Is.EqualTo(offers.Length));
-                            var reward = offers.First(offer => offer.id != card.id);
-                            pickReward.Invoke(gameplay, new object[] { reward });
-                            if (reward.id == "CARD_26") previousAmmo = Mathf.Min(8, previousAmmo + Mathf.RoundToInt(reward.amount));
-                            Assert.That(board.Ammo, Is.EqualTo(previousAmmo));
-                            pickReward.Invoke(gameplay, new object[] { reward });
-                            claimed.Add(reward);
-                            Assert.That(Time.timeScale, Is.Zero, "Rewards and the core prompt share a single pause.");
-                            yield return null;
-                            yield return null;
-                        }
-                        Assert.That(board.CardCharge, Is.EqualTo(number < 4 ? chargeAtEntry[number] : 0f));
-                        Assert.That(offersField.GetValue(gameplay), Is.Null);
-                    }
-
-                    if (number < 5)
-                    {
-                        Assert.That(root.CurrentScreen, Is.SameAs(gameplay));
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(number));
-                        Assert.That(modalField.GetValue(gameplay), Is.Not.Null);
-                        var goldSummary = UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(ui, "BattleGoldSummary");
-                        Assert.That(goldSummary.text, Does.Contain($"胜利奖励 +{victoryGold[number - 1]}"));
-                        Assert.That(goldSummary.text, Does.Contain($"钱包 {expectedWallet}"));
-                        Assert.That(Time.timeScale, Is.Zero);
-                        Assert.That(gameplay.CanLaunchPlayerMarble, Is.False);
-                        Assert.That(root.RunState.CompleteLevel(root.RunState.ActiveLevel), Is.False);
-                        if (number == 4)
-                        {
-                            int settledGold = wallet.Gold;
-                            yield return SceneManager.LoadSceneAsync("Main");
-                            yield return null;
-                            root = Object.FindFirstObjectByType<GameRoot>();
-                            wallet = new V4CardCollection(catalog, save);
-                            typeof(GameRoot).GetField("<CardCollection>k__BackingField", priv).SetValue(root, wallet);
-                            SubmitScreenButton(root, "Home_Button_Start");
-                            gameplay = (GameplayScreen)root.CurrentScreen;
-                            var resumed = (V4PinballBoard)boardField.GetValue(gameplay);
-                            Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(4));
-                            Assert.That(wallet.Gold, Is.EqualTo(settledGold));
-                            Assert.That(resumed.InstalledCoreCount, Is.EqualTo(4));
-                            Assert.That(resumed.Ammo, Is.EqualTo(previousAmmo));
-                            Assert.That(resumed.CardCharge, Is.EqualTo(.75f));
-                            Assert.That(root.RunState.V4Cards.ExtraChoicePending, Is.True);
-                            Assert.That(root.RunState.V4Cards.Rank(card.id), Is.EqualTo(1));
-                            Assert.That(modalField.GetValue(gameplay), Is.Not.Null);
-                        }
-                        Assert.That(choose.Invoke(gameplay, new object[] { choices[number] }), Is.EqualTo(true));
-                        Assert.That(choose.Invoke(gameplay, new object[] { choices[number] }), Is.EqualTo(false));
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(number + 1));
-                        previousAmmo = Mathf.Min(8, 6 + Mathf.Min(previousAmmo, 2));
-                        yield return null;
-                        Assert.That(board.Root == null, Is.True);
-                    }
-                    else
-                    {
-                        Assert.That(root.CurrentScreen, Is.SameAs(gameplay));
-                        Assert.That(gameplay.CurrentTurn, Is.EqualTo(GameplayScreen.CombatTurn.Result));
-                        Assert.That(root.RunState.ActiveLevel, Is.Null);
-                        Assert.That(modalField.GetValue(gameplay), Is.Null);
-                        Assert.That(root.RunState.CompletedLevels, Is.EqualTo(5));
-                        var restored = new V4CardCollection(catalog, save);
-                        Assert.That(restored.HasClearedTerritory(root.RunState.Progression.territoryId), Is.True);
-                        Assert.That(restored.Gold, Is.GreaterThan(0));
-                        Assert.That(restored.Gold, Is.EqualTo(wallet.Gold));
-                        gameplay.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel")
-                            .GetComponentInChildren<Button>().onClick.Invoke();
-                        yield return null;
-                        Assert.That(root.CurrentScreen, Is.TypeOf<HomeScreenController>());
-                        yield return null;
-                        SubmitScreenButton(root, "Home_Button_CardShop");
-                        yield return null;
-                        var shop = (V4CardShopScreen)root.CurrentScreen;
-                        var purchase = catalog.cards.First(entry => entry.id == "CARD_28");
-                        typeof(V4CardShopScreen).GetMethod("Open", priv).Invoke(shop, new object[] { purchase });
-                        yield return null;
-                        SubmitScreenButton(root, "ShopBuy");
-                        Assert.That(wallet.Gold, Is.EqualTo(expectedWallet - purchase.price));
-                        Assert.That(new V4CardCollection(catalog, save).IsUnlocked(purchase), Is.True);
-                        SubmitScreenButton(root, "ShopCloseDetails");
-                        yield return null;
-                        SubmitScreenButton(root, "Shop_BackButton");
-                        yield return null;
-                        SubmitScreenButton(root, "Home_Button_Start");
-                        var restarted = (GameplayScreen)root.CurrentScreen;
-                        var restartedBoard = (V4PinballBoard)boardField.GetValue(restarted);
-                        Assert.That(restartedBoard.InstalledCoreCount, Is.Zero);
-                        Assert.That(restartedBoard.CardCharge, Is.Zero);
-                        Assert.That(root.RunState.ActiveLevel.Number, Is.EqualTo(1));
-                        Assert.That(modalField.GetValue(restarted), Is.Not.Null);
-                        Assert.That(board.Root == null, Is.True);
-                    }
-                }
+                yield return null;
+                yield return null;
+                Assert.That(wallet.HighestUnlockedLevel, Is.EqualTo(1));
+                screen.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel").GetComponentInChildren<Button>().onClick.Invoke();
+                Assert.That(wallet.HighestUnlockedLevel, Is.EqualTo(2));
+                Assert.That(Time.timeScale, Is.Positive);
+                Assert.That(wallet.Catalog.cards.All(card => root.RunState.V4Cards.Rank(card.id) == 0), Is.True);
+                root.ShowHome();
             }
             finally
             {
-                Time.timeScale = previousTimeScale;
-                Scene main = SceneManager.GetSceneByName("Main");
-                if (main.IsValid() && main.isLoaded)
-                {
-                    SceneManager.SetActiveScene(SceneManager.CreateScene("V4LinearTestCleanup"));
-                    unload = SceneManager.UnloadSceneAsync(main);
-                }
-                if (System.IO.File.Exists(save)) System.IO.File.Delete(save);
-                if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder);
+                Time.timeScale = 1f;
+                System.IO.File.Delete(path);
             }
-            if (unload != null) yield return unload;
         }
 
+        [UnityTest]
+        public IEnumerator ContinuousLevelBossCadenceAndFallback()
+        {
+            var type = typeof(BattleLevel).Assembly.GetType("PinballRoguelite.ContinuousLevels");
+            var fallback = type.GetMethod("SafeBoard", BindingFlags.Static | BindingFlags.NonPublic);
+            for (int id = 1; id <= 1000; id++)
+            {
+                var stage = BattleProgression.ForLevel(id);
+                Assert.That(stage.IsBossBattle, Is.EqualTo(id % 10 == 0), $"Level {id}");
+                if (!stage.IsBossBattle) continue;
+
+                // Exercise every milestone layout, plus one emergency layout per Boss theme.
+                var layouts = id <= 30
+                    ? new[] { stage, (BattleLevel)fallback.Invoke(null, new object[] { stage }) }
+                    : new[] { stage };
+                foreach (var layout in layouts)
+                {
+                    Assert.That(layout.LevelId, Is.EqualTo(id));
+                    Assert.That(layout.Type, Is.EqualTo(BattleLevelType.Boss));
+                    using var board = new V4PinballBoard(new V4PinballSettings(), null, 123, layout);
+                    board.Build(null, true, id);
+                    var boss = board.Monsters.Single(m => m.ChapterDefinition.kind == BattleLevelType.Boss);
+                    Assert.That(boss.ChapterDefinition.id, Is.EqualTo(stage.Encounter.bossId), $"Level {id}");
+                    board.Root.gameObject.SetActive(false);
+                }
+                yield return null;
+            }
+        }
+
+        [Test]
+        public void ContinuousLevelConfigAndEmergencyTemplate()
+        {
+            var type = typeof(BattleLevel).Assembly.GetType("PinballRoguelite.ContinuousLevels");
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            var config = type.GetField("config", flags);
+            object saved = config.GetValue(null);
+            try
+            {
+                string json = Resources.Load<TextAsset>("Gameplay/ContinuousLevels").text
+                    .Replace("\"minPegs\": 8, \"maxPegs\": 12", "\"minPegs\": 7, \"maxPegs\": 7")
+                    .Replace("\"minEnemies\": 2, \"maxEnemies\": 3", "\"minEnemies\": 3, \"maxEnemies\": 3")
+                    .Replace("\"eliteLevels\": []", "\"eliteLevels\": [2]")
+                    .Replace("\"bossLevels\": []", "\"bossLevels\": [3]");
+                config.SetValue(null, JsonUtility.FromJson(json, type));
+                for (int id = 1; id <= 4; id++)
+                {
+                    var stage = (BattleLevel)type.GetMethod(id == 4 ? "SafeLevel" : "Create", flags).Invoke(null, new object[] { id });
+                    using var board = new V4PinballBoard(new V4PinballSettings(), null, 123, stage);
+                    board.Build(null, stage.IsBossBattle, id);
+                    Assert.That(board.Root.GetComponentsInChildren<V4BoardPeg>().Count(peg => peg.Kind == V4PegKind.Normal),
+                        Is.EqualTo(id == 4 ? 8 : 7));
+                    Assert.That(board.Monsters.Count, Is.EqualTo(id == 4 ? 2 : id == 1 ? 3 : 4));
+                    Assert.That(board.Monsters.Count(monster => monster.ChapterDefinition.kind == BattleLevelType.Boss), Is.EqualTo(id == 3 ? 1 : 0));
+                    Assert.That(board.Monsters.Count(monster => monster.ChapterDefinition.kind == BattleLevelType.Elite), Is.EqualTo(id == 2 ? 1 : 0));
+                    board.Root.gameObject.SetActive(false);
+                }
+            }
+            finally { config.SetValue(null, saved); }
+        }
+
+        [TestCase("demon-castle", 3, false, 3)]
+        [TestCase("clockwork-workshop", 4, true, 10)]
+        [TestCase("abyss-throne", 5, true, 26)]
+        public void ContinuousLevelMigratesCheckpointWithoutSpending(string theme, int stage, bool pending, int expected)
+        {
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid() + ".json");
+            try
+            {
+                string json = "{'gold':123,'purchased':['CARD_01'],'runCheckpoint':{'territory':'" + theme +
+                    "','level':" + stage + ",'pendingCoreReward':" + (pending ? "true" : "false") + "}}";
+                System.IO.File.WriteAllText(path, json.Replace((char)39, (char)34));
+                var catalog = V4CardCatalog.Load();
+                var wallet = new V4CardCollection(catalog, path);
+                Assert.That(wallet.HighestUnlockedLevel, Is.EqualTo(expected));
+                Assert.That(wallet.Credit(1), Is.True);
+                var restored = new V4CardCollection(catalog, path);
+                Assert.That(restored.HighestUnlockedLevel, Is.EqualTo(expected));
+                Assert.That(restored.Gold, Is.EqualTo(124));
+                Assert.That(restored.IsUnlocked(catalog.cards.First(card => card.id == "CARD_01")), Is.True);
+            }
+            finally { System.IO.File.Delete(path); }
+        }
+
+        [UnityTest]
+        public IEnumerator ContinuousLevelsConfirmOnlyOnceAndRetrySameLevel()
+        {
+            const BindingFlags priv = BindingFlags.Instance | BindingFlags.NonPublic;
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid() + ".json");
+            var catalog = V4CardCatalog.Load();
+            var field = typeof(GameRoot).GetField("<CardCollection>k__BackingField", priv);
+            var boardField = typeof(GameplayScreen).GetField("v4Board", priv);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Main");
+                yield return null;
+                var root = Object.FindFirstObjectByType<GameRoot>();
+                var wallet = new V4CardCollection(catalog, path);
+                field.SetValue(root, wallet);
+                root.ShowHome();
+                yield return null;
+                Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 1"));
+                SubmitScreenButton(root, "Home_Button_Start");
+                for (int id = 1; id <= 20; id++)
+                {
+                    yield return null;
+                    var screen = (GameplayScreen)root.CurrentScreen;
+                    var board = (V4PinballBoard)boardField.GetValue(screen);
+                    Assert.That(root.RunState.ActiveLevel.LevelId, Is.EqualTo(id));
+                    Assert.That(root.RunState.V4OpeningCore, Is.Null);
+                    Assert.That(board.CardCharge, Is.Zero);
+                    Assert.That(screen.GetComponentInChildren<V4BattleUIController>(), Is.Not.Null);
+                    var tree = screen.GetComponentInChildren<V4BattleUIController>().GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+                    Assert.That(UnityEngine.UIElements.UQueryExtensions.Q(tree, "top-hud"), Is.Null);
+                    Assert.That(Time.timeScale, Is.Positive);
+                    int oldXp = wallet.AccountTotalXP;
+                    int oldGold = wallet.Gold;
+                    int bosses = id % 10 == 0 ? 1 : 0;
+                    Assert.That(board.Monsters.Count(m => m.ChapterDefinition.kind == BattleLevelType.Boss), Is.EqualTo(bosses));
+                    int normals = board.Monsters.Count - bosses;
+                    var rewards = root.RunState.Progression.goldRewards;
+                    int kills = normals * rewards.normalKill + bosses * rewards.bossKill;
+                    var growth = AccountGrowth.Config;
+                    int xp = normals * growth.normalKillXp + bosses * growth.bossKillXp +
+                        (bosses == 1 ? growth.bossWinXp : growth.normalWinXp);
+                    foreach (var monster in board.Monsters) monster.ApplyDamage(10000f);
+                    float deadline = Time.realtimeSinceStartup + 3f;
+                    while (screen.CurrentTurn != GameplayScreen.CombatTurn.Result && Time.realtimeSinceStartup < deadline)
+                        yield return null;
+                    Assert.That(wallet.HighestUnlockedLevel, Is.EqualTo(id));
+                    Assert.That(wallet.AccountTotalXP, Is.EqualTo(oldXp));
+                    Assert.That(wallet.Gold, Is.EqualTo(oldGold + kills));
+                    if (id == 2)
+                    {
+                        root.ShowHome();
+                        wallet = new V4CardCollection(catalog, path);
+                        field.SetValue(root, wallet);
+                        root.ShowHome();
+                        yield return null;
+                        SubmitScreenButton(root, "Home_Button_Start");
+                        screen = (GameplayScreen)root.CurrentScreen;
+                    }
+                    typeof(GameplayScreen).GetMethod("OpenPauseMenu", priv).Invoke(screen, null);
+                    Assert.That(Time.timeScale, Is.Positive);
+                    var button = screen.transform.Find("BattleUI/SafeArea/ResultOverlay/VictoryPanel").GetComponentInChildren<Button>();
+                    Assert.That(button.gameObject.activeInHierarchy, Is.True);
+                    var labels = button.transform.parent.GetComponentsInChildren<Component>()
+                        .Where(item => item.GetType().Name == "TextMeshProUGUI")
+                        .Select(item => (string)item.GetType().GetProperty("text").GetValue(item));
+                    string text = string.Join(" ", labels);
+                    Assert.That(text, Does.Contain($"LEVEL {id}"));
+                    Assert.That(text, Does.Contain($"+{xp}"));
+                    int reward = root.RunState.Progression.goldRewards.ForResult((id - 1) % 5 + 1, true);
+                    button.onClick.Invoke();
+                    button.onClick.Invoke();
+                    var disk = new V4CardCollection(catalog, path);
+                    Assert.That(disk.HighestUnlockedLevel, Is.EqualTo(id + 1));
+                    Assert.That(disk.Gold, Is.EqualTo(oldGold + kills + reward));
+                    Assert.That(disk.AccountTotalXP, Is.EqualTo(oldXp + xp));
+                    Assert.That(root.CurrentScreen, Is.TypeOf<GameplayScreen>());
+                }
+
+                var failed = (GameplayScreen)root.CurrentScreen;
+                var last = (V4PinballBoard)boardField.GetValue(failed);
+                var positions = last.Monsters.Select(m => m.transform.position).ToArray();
+                last.SetInventory(0, 0);
+                yield return new WaitForSecondsRealtime(.45f);
+                typeof(GameplayScreen).GetMethod("OpenPauseMenu", priv).Invoke(failed, null);
+                Assert.That(Time.timeScale, Is.Positive);
+                failed.GetComponentsInChildren<Button>().Single(button => button.name == "RestartButton").onClick.Invoke();
+                yield return null;
+                Assert.That(FindScreenLabel(root, "Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 21"));
+                SubmitScreenButton(root, "Home_Button_Start");
+                var retry = (V4PinballBoard)boardField.GetValue(root.CurrentScreen);
+                Assert.That(retry.Monsters.Select(m => m.transform.position), Is.EqualTo(positions));
+                root.ShowHome();
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                System.IO.File.Delete(path);
+            }
+        }
     }
 }

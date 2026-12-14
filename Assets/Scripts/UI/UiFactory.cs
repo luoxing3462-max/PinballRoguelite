@@ -13,11 +13,10 @@ namespace PinballRoguelite
             get
             {
                 if (runtimeFont != null) return runtimeFont;
-                runtimeFont = Resources.Load<Font>("Fonts/NotoSansSC-VF");
-                if (runtimeFont == null)
-                    runtimeFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                runtimeFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return runtimeFont;
             }
+            internal set => runtimeFont = value;
         }
 
         public static RectTransform CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,

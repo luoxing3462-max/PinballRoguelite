@@ -10,8 +10,6 @@ namespace PinballRoguelite
         public Component CurrentScreen { get; private set; }
         private Canvas canvas;
         private GameSettings settings;
-        private BattleProgression selectedChapter;
-        private string chapterFeedback;
         private GameplayUiPrefabRegistry gameplayUiPrefabRegistry;
         private CoreSelectionUiPrefabRegistry coreSelectionUiPrefabRegistry;
         private StarTriggerRewardUiPrefabRegistry starTriggerRewardUiPrefabRegistry;
@@ -80,6 +78,8 @@ namespace PinballRoguelite
             gameplayUiPrefabRegistry = uiRoot.GetComponent<GameplayUiPrefabRegistry>();
             if (gameplayUiPrefabRegistry == null || gameplayUiPrefabRegistry.BattleUiPrefab == null || gameplayUiPrefabRegistry.BattleUiV2Prefab == null)
                 throw new MissingReferenceException("UI.prefab must reference BattleUI.prefab and BattleUI_V2.prefab through GameplayUiPrefabRegistry.");
+            // Reuse the font already packaged for Toolkit instead of loading a second CJK family.
+            UiFactory.RuntimeFont = gameplayUiPrefabRegistry.BattleUiV2Prefab.DynamicFont;
             coreSelectionUiPrefabRegistry = uiRoot.GetComponent<CoreSelectionUiPrefabRegistry>();
             if (coreSelectionUiPrefabRegistry == null || coreSelectionUiPrefabRegistry.CoreSelectionUiPrefab == null)
                 throw new MissingReferenceException("UI.prefab must reference CoreSelectionUI.prefab through CoreSelectionUiPrefabRegistry.");
@@ -92,9 +92,8 @@ namespace PinballRoguelite
         {
             RunState.EndRun();
             var home = ReplaceScreen<HomeScreenController>("CastleHome");
-            home.Setup(gameplayUiPrefabRegistry.BattleUiV2Prefab.PanelSettings, CardCollection, selectedChapter,
-                TryStartChapter, ShowCardShop, ShowSkillUpgrade, chapterFeedback);
-            chapterFeedback = null;
+            home.Setup(gameplayUiPrefabRegistry.BattleUiV2Prefab.PanelSettings, CardCollection,
+                StartRun, ShowCardShop, ShowSkillUpgrade);
         }
 
         private void ShowSkillUpgrade()
@@ -118,62 +117,37 @@ namespace PinballRoguelite
         }
 #endif
 
-        private bool TryStartChapter(BattleProgression chapter)
+        private bool StartRun()
         {
-            if (!(CurrentScreen is HomeScreenController) || chapter == null || !chapter.IsUnlocked(CardCollection))
-                return false;
-            selectedChapter = chapter;
-            var checkpoint = CardCollection.RunCheckpoint;
-            if (checkpoint?.territory == chapter.territoryId &&
-                RunState.TryRestoreV4Checkpoint(checkpoint, CardCollection.Catalog))
-            {
-                ShowGameplay(RunState.ActiveLevel);
-                return true;
-            }
-            return StartChapterRun(chapter);
-        }
-
-        private void StartRun() => StartChapterRun(BattleProgression.Load());
-
-        private bool StartChapterRun(BattleProgression chapter)
-        {
-            if (!chapter.IsUnlocked(CardCollection) || !CardCollection.SetRunCheckpoint(null))
-                return false;
-            selectedChapter = chapter;
-            RunState.StartNewRun(chapter);
+            if (!(CurrentScreen is HomeScreenController) || !RunState.StartCurrentLevel(CardCollection)) return false;
             ShowGameplay(RunState.ActiveLevel);
             return true;
         }
 
         public void ShowGameplay(BattleLevel level)
         {
-            if (level == null || RunState.ActiveLevel != level ||
-                RunState.Progression?.IsUnlocked(CardCollection) != true) return;
+            if (level == null || RunState.ActiveLevel != level || !level.Continuous ||
+                level.LevelId != CardCollection.HighestUnlockedLevel) return;
             var screen = ReplaceScreen<GameplayScreen>("GameplayScreen");
             screen.Setup(level, gameplayUiPrefabRegistry.BattleUiPrefab, gameplayUiPrefabRegistry.BattleUiV2Prefab, starTriggerRewardUiPrefabRegistry.StarTriggerRewardUiPrefab,
                 coreSelectionUiPrefabRegistry.CoreSelectionUiPrefab,
                 RunState.Effects, RunState.Triggers, RunState.Behavior, RunState.Progression.levels.Length, RunState.EquippedMarbleIds, RunState, CardCollection);
-            screen.LevelWon += AdvanceLevel;
-            screen.VictoryTriggerRewardCompleted += AdvanceLevel;
-            screen.RetryRequested += () => { if (CurrentScreen == screen) ShowGameplay(level); };
+            screen.LevelWon += () =>
+            {
+                if (CurrentScreen != screen || CardCollection.HighestUnlockedLevel != level.LevelId + 1) return;
+                if (RunState.StartCurrentLevel(CardCollection)) ShowGameplay(RunState.ActiveLevel);
+                else ShowHome();
+            };
+            screen.RetryRequested += () =>
+            {
+                if (CurrentScreen != screen || RunState.ActiveLevel != level) return;
+                if (RunState.StartCurrentLevel(CardCollection)) ShowGameplay(RunState.ActiveLevel);
+                else ShowHome();
+            };
             screen.RestartRunRequested += () =>
             {
-                if (CurrentScreen != screen) return;
-                if (!CardCollection.SetRunCheckpoint(null))
-                {
-                    Debug.LogWarning("[V4] Could not abandon the run checkpoint.", this);
-                    return;
-                }
-                chapterFeedback = screen.ChapterUnlockFeedback;
-                ShowHome();
+                if (CurrentScreen == screen) ShowHome();
             };
-
-            void AdvanceLevel()
-            {
-                if (CurrentScreen != screen || !RunState.CompleteLevel(level)) return;
-                if (RunState.ActiveLevel != null) ShowGameplay(RunState.ActiveLevel);
-                else ShowHome();
-            }
         }
 
         private T ReplaceScreen<T>(string screenName) where T : Component

@@ -9,14 +9,18 @@ namespace PinballRoguelite
     public sealed class BattleLevel
     {
         public int Number { get; }
-        public int Layer => Number - 1;
+        public int LevelId => Number;
+        public int Layer => RewardTier - 1;
+        internal BattleProgression Theme { get; set; }
+        internal bool Continuous => Theme != null;
+        internal int LayoutSeed, GeneratorVersion, PegCount, MinimumSpacing, Attempts, RewardTier;
         public BattleLevelType Type { get; }
         public ChapterEncounter Encounter { get; }
         public bool IsBossBattle => Type == BattleLevelType.Boss || !string.IsNullOrEmpty(Encounter?.bossId);
 
         public BattleLevel(int number, BattleLevelType type, ChapterEncounter encounter = null)
         {
-            Number = number;
+            Number = RewardTier = number;
             Type = type;
             Encounter = encounter;
         }
@@ -143,6 +147,8 @@ namespace PinballRoguelite
                 return catalog.chapters;
             }
         }
+
+        public static BattleLevel ForLevel(int levelId) => ContinuousLevels.Create(levelId);
 
         public static BattleProgression Load() => Chapters[0];
 

@@ -1,5 +1,8 @@
 {
   "entries": [
+    { "key": "长按可蓄力发射", "english": "Hold to charge" },
+    { "key": "长按连续发射", "english": "Hold for rapid fire" },
+    { "key": "长按随机力度连射", "english": "Hold to fire repeatedly with random power" },
     {
       "key": "设置",
       "english": "Settings"
@@ -803,6 +806,12 @@
     {
       "key": "单次发射达到指定活跃弹珠数量时，短暂提高攻击。",
       "english": "Briefly boosts attack when a shot reaches the specified number of active marbles."
-    }
+    },
+    { "key": "暂停游戏", "english": "Pause" },
+    { "key": "游戏暂停", "english": "Game Paused" },
+    { "key": "重新开始", "english": "Restart" },
+    { "key": "继续游玩", "english": "Resume" },
+    { "key": "退出游玩", "english": "Exit to Home" },
+    { "key": "保存失败，请重试。", "english": "Save failed. Please try again." }
   ]
 }

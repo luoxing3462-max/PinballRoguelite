@@ -89,6 +89,7 @@ namespace PinballRoguelite
         public event Action ChargeReleased;
 
         /// <summary>Lets V4 reuse the already-authored panel settings without duplicating panels.</summary>
+        public Font DynamicFont => _dynamicFont;
         public PanelSettings PanelSettings => _document != null ? _document.panelSettings : null;
 
         /// <summary>V4 replaces the visible document while retaining this prefab for rollback.</summary>

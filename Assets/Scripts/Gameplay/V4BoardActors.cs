@@ -175,7 +175,7 @@ namespace PinballRoguelite
             const float reboundTime = .045f;
             while (Time.time - lastHitTime < duration)
             {
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
                 float elapsed = Time.time - lastHitTime;
                 float width = Mathf.SmoothStep(HitCompressedWidth, 1f, elapsed / reboundTime);
                 float height = elapsed < reboundTime
@@ -254,8 +254,22 @@ namespace PinballRoguelite
         }
     }
 
+    // One record per ammo spent, shared by all its descendants, including vortex returns.
+    internal sealed class V4Shot
+    {
+        internal int Remaining;
+        internal bool CompletedDrain, NaturalExitChecked;
+        internal int LightningContacts, LightningStorms;
+        internal float FrenzyEnds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal int Number, GreenContacts;
+        internal long GreenUnits;
+#endif
+    }
+
     public sealed class V4MarbleState : MonoBehaviour
     {
+        private const int InitialHitPoints = 2;
         private readonly HashSet<V4BoardPeg> touchingPegs = new HashSet<V4BoardPeg>();
         private readonly HashSet<V4BoardPeg> triggeredSplitPegs = new HashSet<V4BoardPeg>();
         private readonly HashSet<int> touchedMonsters = new HashSet<int>();
@@ -365,7 +379,9 @@ namespace PinballRoguelite
         public bool IsVortexRecycling => marble != null && marble.IsReturningFromVortex;
         public int VortexReturnsUsed { get; private set; }
         internal bool CanInteractWithBoard => !IsVortexRecycling && !sinkingIntoExit && marble != null && marble.IsActive;
+        public int RemainingHitPoints { get; private set; }
         public int SplitGeneration { get; private set; }
+        internal V4Shot Shot { get; set; }
 
         public Marble Marble => marble;
 
@@ -374,6 +390,7 @@ namespace PinballRoguelite
         {
             owner = board;
             marble = source;
+            RemainingHitPoints = InitialHitPoints;
             SplitGeneration = splitGeneration;
             VortexReturnsUsed = vortexReturns;
             sinkingIntoExit = false;
@@ -400,6 +417,7 @@ namespace PinballRoguelite
 
         private void Update()
         {
+            if (Time.timeScale == 0f) return;
             if (!CardPhysicsApplied && CanInteractWithBoard) owner.ApplyPlayfieldCardsAfterLaunch(this);
             if (springMaterial != null && Time.time >= springExpires)
             {
@@ -440,11 +458,12 @@ namespace PinballRoguelite
                 Vector2 position = Vector2.Lerp(start, center, progress);
                 transform.position = new Vector3(position.x, position.y, transform.position.z);
                 if (visual != null) visual.transform.localScale = restingScale * (1f - progress);
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
             }
 
             if (visual != null) visual.enabled = false;
             if (settings.hiddenSeconds > 0f) yield return new WaitForSeconds(settings.hiddenSeconds);
+            while (Time.timeScale == 0f) yield return null;
             if (!marble.IsActive) yield break;
             var collider = GetComponent<CircleCollider2D>();
             float radius = collider.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
@@ -475,7 +494,7 @@ namespace PinballRoguelite
         {
             if (!CanInteractWithBoard || owner.TryBounceFromExit(this)) return;
             sinkingIntoExit = true;
-            owner.OnNaturalMarbleExit();
+            owner.OnNaturalMarbleExit(Shot);
             Vector2 start = marble.Body.position;
             marble.Body.simulated = false;
             marble.SettleBelowY = float.NegativeInfinity;
@@ -505,12 +524,19 @@ namespace PinballRoguelite
                 float progress = elapsed / duration;
                 // Pick up a little speed as the marble drops below the front lip.
                 transform.position = Vector2.Lerp(start, end, progress * (.65f + .35f * progress));
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
             }
 
             transform.position = end;
             marble.Body.position = end;
             owner?.CompleteNaturalMarbleExit(this);
+        }
+
+        internal bool TrySpendMonsterHitPoint()
+        {
+            if (!CanInteractWithBoard || RemainingHitPoints <= 0) return false;
+            RemainingHitPoints--;
+            return true;
         }
 
         internal bool EnterPegContact(V4BoardPeg peg) => CanInteractWithBoard && touchingPegs.Add(peg);
@@ -697,7 +723,7 @@ namespace PinballRoguelite
         {
             while (true)
             {
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
                 float elapsed = Time.time - hitStarted;
                 if (elapsed >= .20f) break;
                 UpdateHitPose(elapsed);
@@ -763,6 +789,7 @@ namespace PinballRoguelite
             for (int i = 0; i < ticks; i++)
             {
                 yield return delay;
+                while (Time.timeScale == 0f) yield return null;
                 if (defeated) yield break;
                 ApplyDamage((float)damagePerTick * BurnLayers);
                 if (defeated) yield break;
@@ -779,7 +806,7 @@ namespace PinballRoguelite
             {
                 elapsed += Time.deltaTime;
                 transform.localScale = Vector3.Lerp(transform.localScale, Vector3.zero, elapsed / .18f);
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
             }
             Destroy(gameObject);
         }
@@ -813,7 +840,7 @@ namespace PinballRoguelite
         {
             while (displayedHealthRatio != targetHealthRatio)
             {
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
                 displayedHealthRatio = Mathf.MoveTowards(displayedHealthRatio, targetHealthRatio, Time.deltaTime * 5f);
                 SetHealthBarRatio(displayedHealthRatio);
             }

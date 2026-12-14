@@ -52,9 +52,8 @@ namespace PinballRoguelite.Tests
             yield return null;
             Assert.That((Vector2)Phase.GetValue(pattern), Is.Not.EqualTo(held));
 
-            var chapter = tree.Q<Label>("HomeChapterName").text;
-            Click(tree.Q<Button>("Home_Button_ChapterNext"));
-            Assert.That(tree.Q<Label>("HomeChapterName").text, Is.Not.EqualTo(chapter));
+            Assert.That(tree.Q<Label>("Home_Text_ChapterTitle").text, Does.StartWith("LEVEL "));
+            Assert.That(tree.Q<Button>("Home_Button_ChapterNext").enabledInHierarchy, Is.False);
             pattern.SetPaused(true);
             Phase.SetValue(pattern, new Vector2(1f, 223f));
             Advance.Invoke(pattern, new object[] { 1f });
@@ -84,7 +83,7 @@ namespace PinballRoguelite.Tests
                 try
                 {
                     host.AddComponent<HomeScreenController>().Setup(panel, game.CardCollection,
-                        BattleProgression.Load(), _ => false, null, null);
+                        () => false, null, null);
                     var tree = host.GetComponent<UIDocument>().rootVisualElement;
                     var viewport = tree.Q("HomeViewport");
                     for (int i = 0; i < 15 && viewport.worldBound.height <= 0; i++) yield return null;

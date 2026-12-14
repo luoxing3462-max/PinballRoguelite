@@ -15,13 +15,9 @@ namespace PinballRoguelite
         private Label gold;
         private Label notice;
         private Button startButton;
-        private Func<BattleProgression, bool> startRun;
+        private Func<bool> startRun;
         private V4CardCollection wallet;
-        private int chapterIndex;
-        private Button previousChapter, nextChapter;
-        private Label chapterTitle, chapterName, chapterStatus;
-        private VisualElement banner;
-        private readonly VisualElement[] monsterPreviews = new VisualElement[3];
+        private Label levelTitle;
         private Action openShop;
         private Action openSkills;
         private IVisualElementScheduledItem hideNotice;
@@ -35,8 +31,8 @@ namespace PinballRoguelite
         private VisualElement profileHost, storeHost;
         private bool ModalOpen => settingsHost != null || profileHost != null || storeHost != null;
 
-        public void Setup(PanelSettings panel, V4CardCollection collection, BattleProgression selected,
-            Func<BattleProgression, bool> start, Action shop, Action skills, string feedback = null)
+        public void Setup(PanelSettings panel, V4CardCollection collection,
+            Func<bool> start, Action shop, Action skills)
         {
             wallet = collection;
             settings = GameSettings.Current;
@@ -57,22 +53,14 @@ namespace PinballRoguelite
             startButton = root.Q<Button>("Home_Button_Start");
 
             SetGold(wallet.Gold);
-            var chapters = BattleProgression.Chapters;
-            for (int i = 0; i < chapters.Count; i++)
-                if (chapters[i] == selected) chapterIndex = i;
-
-            previousChapter = root.Q<Button>("Home_Button_ChapterPrevious");
-            nextChapter = root.Q<Button>("Home_Button_ChapterNext");
-            chapterTitle = root.Q<Label>("Home_Text_ChapterTitle");
-            chapterName = root.Q<Label>("HomeChapterName");
-            chapterStatus = root.Q<Label>("HomeChapterStatus");
-            banner = root.Q("Home_HeroCastleBanner");
-            for (int i = 0; i < monsterPreviews.Length; i++)
-                monsterPreviews[i] = root.Q($"Home_ChapterMonsterPreview_Enemy{i + 1:00}");
-            previousChapter.clicked += () => SwitchChapter(-1);
-            nextChapter.clicked += () => SwitchChapter(1);
-            UpdateChapter();
-            if (!string.IsNullOrEmpty(feedback)) ShowNotice(feedback);
+            levelTitle = root.Q<Label>("Home_Text_ChapterTitle");
+            foreach (string name in new[] { "Home_Button_ChapterPrevious", "Home_Button_ChapterNext" })
+            {
+                var arrow = root.Q<Button>(name);
+                arrow.focusable = false;
+                arrow.pickingMode = PickingMode.Ignore;
+                arrow.SetEnabled(false);
+            }
             profileButton = root.Q<Button>("Home_Button_PlayerAvatar");
             profileButton.clicked += OpenPlayerProfile;
             settingsButton = root.Q<Button>("Home_Button_Settings");
@@ -133,7 +121,7 @@ namespace PinballRoguelite
             backgroundPattern.SetPaused(false);
             artboard.style.visibility = Visibility.Visible;
             artboard.SetEnabled(true);
-            UpdateChapter();
+            RefreshLevel();
             RefreshProfile();
             profileButton.Focus();
         }
@@ -160,7 +148,7 @@ namespace PinballRoguelite
             artboard.style.visibility = Visibility.Visible;
             artboard.SetEnabled(true);
             SetGold(wallet.Gold);
-            UpdateChapter();
+            RefreshLevel();
             artboard.Q<Button>("Home_Button_MonetizationStore").Focus();
         }
 
@@ -182,8 +170,9 @@ namespace PinballRoguelite
             settingsHost = null;
             settingsOverlay = null;
             backgroundPattern.SetPaused(false);
-            foreach (var child in artboard.Children()) child.SetEnabled(true);
-            UpdateChapter();
+            foreach (var child in artboard.Children())
+                if (!child.ClassListContains("home-legacy-chapter")) child.SetEnabled(true);
+            RefreshLevel();
             settings.Flush();
             settingsButton.Focus();
         }
@@ -197,7 +186,7 @@ namespace PinballRoguelite
         {
             SetGold(wallet.Gold);
             RefreshProfile();
-            UpdateChapter();
+            RefreshLevel();
             settingsButton.tooltip = GameText.Tr("设置");
             var storeButton = artboard.Q<Button>("Home_Button_MonetizationStore");
             storeButton.text = StoreScreenController.L("商城", "Store");
@@ -205,8 +194,6 @@ namespace PinballRoguelite
             artboard.Q<Button>("Home_Button_PlayerAvatar").tooltip = GameText.Tr("玩家资料");
             artboard.Q<Button>("Home_Button_CardShop").tooltip = GameText.Tr("卡牌商店");
             artboard.Q<Button>("Home_Button_SkillUpgrade").tooltip = GameText.Tr("技能升级");
-            previousChapter.tooltip = GameText.Tr("上一章");
-            nextChapter.tooltip = GameText.Tr("下一章");
             settingsOverlay?.RefreshLanguage();
         }
         private void OpenSkillUpgrade() => Navigate(openSkills);
@@ -215,65 +202,20 @@ namespace PinballRoguelite
         private void StartAdventure()
         {
             if (navigating || ModalOpen || !isActiveAndEnabled) return;
-            var chapter = BattleProgression.Chapters[chapterIndex];
-            if (!chapter.IsUnlocked(wallet)) return;
             navigating = true;
             startButton.SetEnabled(false);
-            if (startRun(chapter)) return;
+            if (startRun()) return;
             navigating = false;
-            UpdateChapter();
+            RefreshLevel();
+            ShowNotice(GameText.IsEnglish ? "Could not save. Please retry." : "存档失败，请重试。");
         }
 
-        private void SwitchChapter(int direction)
+        private void RefreshLevel()
         {
-            int next = chapterIndex + direction;
-            if (navigating || ModalOpen || !isActiveAndEnabled || next < 0 || next >= BattleProgression.Chapters.Count) return;
-            chapterIndex = next;
-            UpdateChapter();
-        }
-
-        private void UpdateChapter()
-        {
-            var chapters = BattleProgression.Chapters;
-            var chapter = chapters[chapterIndex];
-            bool unlocked = chapter.IsUnlocked(wallet);
-            bool cleared = wallet.HasClearedTerritory(chapter.territoryId);
             artboard.EnableInClassList("home-language-en", GameText.IsEnglish);
-            chapterTitle.text = GameText.Tr(chapter.displayNumber);
-            chapterName.text = GameText.Tr(chapter.chapterName);
-            chapterStatus.text = !unlocked ? chapter.UnlockCondition : cleared
-                ? (chapterIndex == chapters.Count - 1 && wallet.IsEndlessUnlocked
-                    ? GameText.Tr("已通关 · 无尽模式已解锁") : GameText.Tr("已通关 · 可再次挑战"))
-                : GameText.Tr("已解锁");
-            var backdrop = Resources.Load<Texture2D>(chapter.previewImage);
-            if (backdrop != null) banner.style.backgroundImage = new StyleBackground(backdrop);
-            banner.style.unityBackgroundImageTintColor = ColorUtility.TryParseHtmlString(chapter.previewTint, out Color tint)
-                ? tint : Color.white;
-            for (int i = 0; i < monsterPreviews.Length; i++)
-            {
-                string path = i < chapter.previewMonsterIcons.Length ? chapter.previewMonsterIcons[i] : null;
-                Texture2D texture = string.IsNullOrEmpty(path) ? null : Resources.Load<Texture2D>(path);
-                monsterPreviews[i].style.backgroundImage = texture != null ? new StyleBackground(texture)
-                    : new StyleBackground(StyleKeyword.None);
-                monsterPreviews[i].tooltip = chapter.previewMonsterIds != null && i < chapter.previewMonsterIds.Length
-                    ? BattleProgression.Monster(chapter.previewMonsterIds[i]).LocalizedName : null;
-            }
-
-            SetArrowVisible(previousChapter, chapterIndex > 0);
-            SetArrowVisible(nextChapter, chapterIndex < chapters.Count - 1);
-            startButton.SetEnabled(unlocked && !ModalOpen);
-            previousChapter.SetEnabled(chapterIndex > 0 && !ModalOpen);
-            nextChapter.SetEnabled(chapterIndex < chapters.Count - 1 && !ModalOpen);
-            startButton.tooltip = unlocked ? GameText.Tr("开始游戏") : chapter.UnlockCondition;
-        }
-
-        private static void SetArrowVisible(Button button, bool visible)
-        {
-            if (!visible) button.Blur();
-            button.focusable = visible;
-            button.SetEnabled(visible);
-            button.pickingMode = visible ? PickingMode.Position : PickingMode.Ignore;
-            button.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            levelTitle.text = $"LEVEL {wallet.HighestUnlockedLevel}";
+            startButton.SetEnabled(!navigating && !ModalOpen);
+            startButton.tooltip = GameText.Tr("开始游戏");
         }
 
         private void Navigate(Action destination)

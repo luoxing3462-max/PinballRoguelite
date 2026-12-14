@@ -24,14 +24,14 @@
         <ui:Label name="HomeGold" class="home-label" text="金币  0" picking-mode="Ignore" />
         <ui:VisualElement name="Home_ChapterTitle_Banner" class="home-layer" picking-mode="Ignore" />
         <ui:Label name="Home_Text_ChapterTitle" class="home-label" picking-mode="Ignore" />
-        <ui:Label name="HomeChapterName" class="home-label" picking-mode="Ignore" />
-        <ui:VisualElement name="Home_ChapterMonsterPreview_Background" class="home-layer" picking-mode="Ignore" />
-        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy01" class="home-layer home-chapter-preview" />
-        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy02" class="home-layer home-chapter-preview" />
-        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy03" class="home-layer home-chapter-preview" />
-        <ui:Button name="Home_Button_ChapterPrevious" class="home-button" tooltip="上一章" />
-        <ui:Button name="Home_Button_ChapterNext" class="home-button" tooltip="下一章" />
-        <ui:Label name="HomeChapterStatus" class="home-label" picking-mode="Ignore" />
+        <ui:Label name="HomeChapterName" class="home-legacy-chapter home-label" picking-mode="Ignore" />
+        <ui:VisualElement name="Home_ChapterMonsterPreview_Background" class="home-legacy-chapter home-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy01" class="home-legacy-chapter home-layer home-chapter-preview" />
+        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy02" class="home-legacy-chapter home-layer home-chapter-preview" />
+        <ui:VisualElement name="Home_ChapterMonsterPreview_Enemy03" class="home-legacy-chapter home-layer home-chapter-preview" />
+        <ui:Button name="Home_Button_ChapterPrevious" class="home-legacy-chapter home-button" tooltip="上一章" />
+        <ui:Button name="Home_Button_ChapterNext" class="home-legacy-chapter home-button" tooltip="下一章" />
+        <ui:Label name="HomeChapterStatus" class="home-legacy-chapter home-label" picking-mode="Ignore" />
         <ui:Label name="HomeNotice" class="home-label" picking-mode="Ignore" />
       </ui:VisualElement>
     </ui:VisualElement>

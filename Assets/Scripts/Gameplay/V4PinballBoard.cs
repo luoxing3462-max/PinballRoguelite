@@ -18,10 +18,12 @@ namespace PinballRoguelite
         // Centre of the capture element in design pixels. Its height fixes the world scale.
         private static Vector2 DesignToWorld(float x, float y) =>
             new Vector2(x - 379.5f, 543f - y) * WorldUnitsPerDesignPixel;
-        private static readonly Vector2 LauncherOrigin = DesignToWorld(701f, 885f);
+        // Match the resting top edge of .ammo-reserve-slot in BattleScreenV4.uss.
+        private const float LauncherSpringTop = 776f;
+        private static readonly Vector2 LauncherOrigin = DesignToWorld(701f, LauncherSpringTop - 17f);
         private static readonly Vector2 LauncherTurnCenter = DesignToWorld(646f, 150f);
         private const float EntrySampleDesignY = 176f;
-        private static readonly Vector2 LauncherFloorRest = DesignToWorld(700f, 905f);
+        private static readonly Vector2 LauncherFloorRest = DesignToWorld(700f, LauncherSpringTop + 3f);
         private Transform launcherFloor;
         private SpriteRenderer loadedMarbleVisual;
         public void SetReloadProgress(float progress)
@@ -50,6 +52,7 @@ namespace PinballRoguelite
         private readonly System.Random random;
         private readonly System.Random monsterRandom;
         private readonly System.Random vortexDropRandom;
+        private readonly System.Random drainAmmoRandom;
         private readonly System.Random splitPlacementRandom;
         private readonly List<V4BoardPeg> roundSplitPegs = new List<V4BoardPeg>();
         private bool useSplitSlots;
@@ -131,8 +134,17 @@ namespace PinballRoguelite
         public bool LauncherHasMarble => loadedMarbleVisual != null && loadedMarbleVisual.enabled;
         public bool IsRecycleVortexTransitioning { get; private set; }
         public int Gold => gold;
-        private bool shotSettlementPending;
-        private bool shotHasCompletedDrain;
+        internal bool CanRapidLaunch
+        {
+            get
+            {
+                if (disposed || !CanSupplyLaunch || RemainingMarbleSlots <= 0 ||
+                    IsRecycleVortexTransitioning || AllMonstersDefeated) return false;
+                foreach (var ball in activeMarbles)
+                    if (ball.SplitGeneration == 0 && !ball.HasExitedLauncher) return false;
+                return true;
+            }
+        }
         public float CardCharge => Math.Min(CardChargeRequiredUnits, runCards.ChargeUnits) /
             (float)V4RunCards.ChargeUnitsPerPoint;
         public int CardChargeRequired => Mathf.Max(1, settings.cardChargeRequired);
@@ -140,8 +152,7 @@ namespace PinballRoguelite
         public bool HasPendingCardReward => PendingCardRewards > 0;
         internal long PendingCardRewards => runCards.ChargeUnits / CardChargeRequiredUnits;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        private int chargeShotNumber, greenShotContacts;
-        private long greenShotUnits;
+        private int chargeShotNumber;
         internal long BattleChargeUnits { get; private set; }
 #endif
         public event Action<int> AmmoChanged;
@@ -160,12 +171,13 @@ namespace PinballRoguelite
             return true;
         }
         internal Func<int, int, int, BattleLevelType, bool> TryCreditGold { get; set; }
+        internal bool RestartWithInitialPegs { get; set; }
         internal Func<int, bool> IsGoldClaimed { get; set; }
         internal V4GoldRewards GoldRewards { get; set; }
         internal bool EliteEncounter { get; set; }
         internal ChapterEncounter ChapterEncounter { get; set; }
         private int chapterBaseShots;
-        private bool chapterShotDue;
+        private int resolvedChapterShots;
         private bool hasBoss;
         private V4RunCards runCards = new V4RunCards();
 
@@ -181,7 +193,8 @@ namespace PinballRoguelite
         public void ApplyShopCardImmediate(V4ShopCard card)
         {
             if (card.id == "CARD_26") AddAmmo(Mathf.RoundToInt(card.amount));
-            if (card.id == "CARD_06") CheckSplitFrenzy();
+            if (card.id == "CARD_06")
+                foreach (var ball in activeMarbles) CheckSplitFrenzy(ball.Shot);
             if (card.id == "CARD_08" || card.id == "CARD_12")
                 foreach (V4MarbleState state in activeMarbles)
                     if (state.CardPhysicsApplied && state.CanInteractWithBoard) ApplyPlayfieldMarbleCards(state);
@@ -210,14 +223,24 @@ namespace PinballRoguelite
         public event Action<V4MarbleState> MarbleRecovered;
         public event Action<Vector2, Vector2> BounceAssisted;
 
+        private readonly BattleLevel generatedLevel;
+
         public V4PinballBoard(V4PinballSettings tuning, BattleArtCatalog visualArt, int seed)
+            : this(tuning, visualArt, seed, null) { }
+
+        public V4PinballBoard(V4PinballSettings tuning, BattleArtCatalog visualArt, int seed, BattleLevel generated)
         {
+            generatedLevel = generated;
+            ChapterEncounter = generated?.Encounter;
             settings = tuning ?? new V4PinballSettings();
             art = visualArt ?? Resources.Load<BattleArtCatalog>("UI/Battle/BattleArtCatalog");
             random = new System.Random(seed);
             criticalRandom = new System.Random(seed ^ 0x61C88647);
-            monsterRandom = new System.Random(seed ^ 0x37A271);
             vortexDropRandom = new System.Random(seed ^ 0x194B6D);
+            drainAmmoRandom = new System.Random(seed ^ 0x49A62D);
+            // Only the layout streams are reproducible. Loot, critical hits and vortex drops keep their run RNG.
+            seed = generated?.LayoutSeed ?? seed;
+            monsterRandom = new System.Random(seed ^ 0x37A271);
             splitPlacementRandom = new System.Random(seed ^ 0x51D505);
             recycleVortexRandom = new System.Random(~seed);
         }
@@ -242,14 +265,14 @@ namespace PinballRoguelite
             CreateBoardBoundaries();
             CreateLauncherChannel();
             CreateExitOpening();
-            if (settings.normalPegsOnly) CreateNormalPegPreview();
+            if (generatedLevel != null || settings.normalPegsOnly) CreateNormalPegPreview();
             else CreatePegLayout();
             CreateAutoFlippers();
             hasBoss = bossLevel;
-            useMeasuredLayout = settings.normalPegsOnly && localLevel.HasValue &&
+            useMeasuredLayout = generatedLevel != null || settings.normalPegsOnly && localLevel.HasValue &&
                 (settings.layout.useMeasuredMonsterSlots || settings.layout.placeRouteSpecials);
             if (useMeasuredLayout) LoadMeasuredLayout();
-            useSplitSlots = settings.normalPegsOnly && localLevel.HasValue;
+            useSplitSlots = generatedLevel != null || settings.normalPegsOnly && localLevel.HasValue;
             if (useSplitSlots) PlaceFixedSplitSlots();
 
             if (cores != null)
@@ -267,13 +290,19 @@ namespace PinballRoguelite
             }
 
             // A board built without run data can still be used as a peg-only physics preview.
-            if (localLevel.HasValue || !settings.normalPegsOnly)
+            if (generatedLevel != null || localLevel.HasValue || !settings.normalPegsOnly)
                 CreateMonsters(localLevel ?? (bossLevel ? 5 : 3), territory, bossLevel);
-            if (useMeasuredLayout && settings.layout.placeRouteSpecials) PlaceRouteSpecials();
-            if (IsGoldClaimed?.Invoke(GoldPeg) == true)
-                Root.Find("CoinPickupPeg")?.GetComponent<V4BoardPeg>()?.RestoreNormalAfterPickup();
+            if (generatedLevel != null || useMeasuredLayout && settings.layout.placeRouteSpecials) PlaceRouteSpecials();
+            if (IsGoldClaimed?.Invoke(GoldPeg) == true && Root.Find("CoinPickupPeg") is Transform coin)
+            {
+                // Preserve the original collision shape on a fresh retry. The receipt still blocks payment.
+                if (RestartWithInitialPegs && coin.GetComponentInChildren<SpriteRenderer>() is SpriteRenderer icon)
+                    icon.color = new Color(1f, 1f, 1f, .45f);
+                else coin.GetComponent<V4BoardPeg>()?.RestoreNormalAfterPickup();
+            }
             RefreshRoundSplitSlots();
             RelocateRecycleVortex();
+            if (generatedLevel != null) SelectLevelPegs(generatedLevel);
             DrawLayoutDebug();
             AmmoChanged?.Invoke(ammo);
             GoldChanged?.Invoke(gold);
@@ -357,7 +386,7 @@ namespace PinballRoguelite
                     : Mathf.SmoothStep(peakScale, end, (elapsed - peakTime) / (duration - peakTime));
                 for (int i = 0; i < recycleVortexSlots.Count; i++)
                     recycleVortices[i].SetVisualScale(scale);
-                yield return null;
+                do { yield return null; } while (Time.timeScale == 0f);
             }
             for (int i = 0; i < recycleVortexSlots.Count; i++)
                 recycleVortices[i].SetVisualScale(end);
@@ -491,10 +520,13 @@ namespace PinballRoguelite
         }
 
         public bool TryLaunchCharged(string marbleKind, float normalizedCharge, out V4MarbleState state)
+            => TryLaunchCharged(marbleKind, normalizedCharge, out state, false);
+
+        internal bool TryLaunchCharged(string marbleKind, float normalizedCharge, out V4MarbleState state, bool rapid)
         {
             float charge = Mathf.Clamp01(normalizedCharge);
             float speed = settings.chargeToLaunchSpeed.Evaluate(charge);
-            if (!TryLaunch(marbleKind, speed, out state)) return false;
+            if (!TryLaunch(marbleKind, speed, out state, rapid)) return false;
             state.ArmLauncherExit(charge, settings.debugChargeTrajectory);
             return true;
         }
@@ -524,9 +556,13 @@ namespace PinballRoguelite
         }
 
         public bool TryLaunch(string marbleKind, float impulse, out V4MarbleState state)
+            => TryLaunch(marbleKind, impulse, out state, false);
+
+        private bool TryLaunch(string marbleKind, float impulse, out V4MarbleState state, bool rapid)
         {
             state = null;
-            if (disposed || shotSettlementPending || !CanSupplyLaunch || RemainingMarbleSlots <= 0)
+            if (disposed || !CanSupplyLaunch || RemainingMarbleSlots <= 0 ||
+                (rapid ? !CanRapidLaunch : UnresolvedMarbleCount != 0))
             {
                 Debug.LogWarning($"[V4Launch] TryLaunch denied. disposed={disposed}, ammo={ammo}, active={activeMarbles.Count}/{settings.maximumActiveMarbles}.");
                 return false;
@@ -542,17 +578,9 @@ namespace PinballRoguelite
                 ammo--;
                 state.Marble.ConfigureLauncherGuide(LauncherTurnCenter, LauncherOrigin.x - LauncherTurnCenter.x, LauncherTurnCenter.x);
                 SetLauncherLoaded(false);
-                shotSettlementPending = true;
-                shotHasCompletedDrain = false;
-                if (ChapterEncounter != null)
-                {
-                    chapterBaseShots++;
-                    chapterShotDue = true;
-                }
+                if (ChapterEncounter != null) chapterBaseShots++;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                chargeShotNumber++;
-                greenShotContacts = 0;
-                greenShotUnits = 0;
+                state.Shot.Number = ++chargeShotNumber;
 #endif
                 BeginCardShot(state);
                 AmmoChanged?.Invoke(ammo);
@@ -683,14 +711,14 @@ namespace PinballRoguelite
                 case V4PegKind.Explosion:
                 case V4PegKind.Burn:
                 case V4PegKind.Lightning:
-                    TriggerElementPeg(peg);
+                    TriggerElementPeg(peg, marble.Shot);
                     break;
                 case V4PegKind.CardCharge:
                     long units = Math.Max(0L, settings.greenPegChargeUnits +
                         (long)CardPoints("CARD_30") * V4RunCards.ChargeUnitsPerPoint);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    greenShotContacts++;
-                    greenShotUnits += units;
+                    marble.Shot.GreenContacts++;
+                    marble.Shot.GreenUnits += units;
 #endif
                     AddCardChargeUnits(units);
                     break;
@@ -716,12 +744,13 @@ namespace PinballRoguelite
 
         public void HandleMonsterHit(V4MarbleState marble, V4Monster monster)
         {
-            if (marble == null || monster == null || monster.IsDefeated || disposed || !marble.CanInteractWithBoard) return;
+            if (marble == null || monster == null || monster.IsDefeated || disposed || !marble.TrySpendMonsterHitPoint()) return;
             MonsterContact?.Invoke(marble);
             ApplyMarbleCardHit(marble, monster);
+            if (marble.RemainingHitPoints == 0) RecycleMarble(marble);
         }
 
-        private void TriggerElementPeg(V4BoardPeg peg)
+        private void TriggerElementPeg(V4BoardPeg peg, V4Shot shot)
         {
             if (elementFeedback == null)
                 elementFeedback = Root.gameObject.AddComponent<V4ElementFeedback>();
@@ -733,7 +762,7 @@ namespace PinballRoguelite
                     hits = ExplodeAt(center);
                     break;
                 case V4PegKind.Lightning:
-                    hits = StrikeLightning(center);
+                    hits = StrikeLightning(center, shot);
                     break;
                 case V4PegKind.Burn:
                     var target = FindNearestEnemy(center, 0f);
@@ -758,7 +787,7 @@ namespace PinballRoguelite
             return hits;
         }
 
-        private int StrikeLightning(Vector2 center)
+        private int StrikeLightning(Vector2 center, V4Shot shot)
         {
             lightningTargets.Clear();
             Vector2 source = center;
@@ -786,7 +815,7 @@ namespace PinballRoguelite
             }
             lightningTargets.Clear();
             if (hits == 0) elementFeedback.Ring(center, .35f, V4ElementFeedback.Electric);
-            ApplyLightningStorm(center);
+            ApplyLightningStorm(center, shot);
             return hits;
         }
 
@@ -846,7 +875,10 @@ namespace PinballRoguelite
         internal void CompleteNaturalMarbleExit(V4MarbleState state)
         {
             if (disposed || !activeMarbles.Contains(state)) return;
-            shotHasCompletedDrain = true;
+            state.Shot.CompletedDrain = true;
+            // Per marble, independent of CARD_27's first drain per shot. Credit before defeat is evaluated.
+            if (drainAmmoRandom.Next(100) < settings.drainAmmoReturnPercent && ammo < ammoCapacity)
+                AddAmmo(1);
             RecycleMarble(state);
         }
 
@@ -873,7 +905,7 @@ namespace PinballRoguelite
         {
             get
             {
-                if (shotSettlementPending || UnresolvedMarbleCount != 0) return false;
+                if (UnresolvedMarbleCount != 0) return false;
                 foreach (V4Monster monster in monsters)
                     if (monster != null && !monster.IsDefeated && monster.IsBurning) return false;
                 return true;
@@ -881,10 +913,13 @@ namespace PinballRoguelite
         }
         internal void ResolveChapterShot()
         {
-            if (!chapterShotDue || !IsBoardResolved) return;
-            chapterShotDue = false;
-            foreach (V4Monster monster in monsters)
-                if (monster != null && !monster.IsDefeated) monster.ResolveChapterAbility(chapterBaseShots);
+            if (resolvedChapterShots == chapterBaseShots || !IsBoardResolved) return;
+            while (resolvedChapterShots < chapterBaseShots)
+            {
+                resolvedChapterShots++;
+                foreach (V4Monster monster in monsters)
+                    if (monster != null && !monster.IsDefeated) monster.ResolveChapterAbility(resolvedChapterShots);
+            }
         }
 
         public bool AllMonstersDefeated
@@ -912,7 +947,7 @@ namespace PinballRoguelite
         }
 
         private V4MarbleState SpawnMarble(string kind, Vector2 position, Vector2 impulse,
-            int splitGeneration = 0, int vortexReturns = 0)
+            int splitGeneration = 0, int vortexReturns = 0, V4Shot shot = null)
         {
             bool isSplitChild = splitGeneration > 0;
             if (disposed || (isSplitChild ? reservedSplitSlots <= 0 : RemainingMarbleSlots <= 0)) return null;
@@ -931,6 +966,8 @@ namespace PinballRoguelite
             marble.SettleBelowY = DesignToWorld(346f, 1142f).y;
             V4MarbleState state = go.GetComponent<V4MarbleState>() ?? go.AddComponent<V4MarbleState>();
             state.Configure(this, marble, loadedMarbleVisual, splitGeneration, vortexReturns);
+            state.Shot = shot ?? new V4Shot();
+            state.Shot.Remaining++;
             marble.Settled += (_, __) => OnMarbleSettled(state);
             if (isSplitChild) reservedSplitSlots--;
             activeMarbles.Add(state);
@@ -945,14 +982,14 @@ namespace PinballRoguelite
 
         private void NotifyMarbleRetired(V4MarbleState state)
         {
-            if (shotSettlementPending && UnresolvedMarbleCount == 0)
+            var shot = state.Shot;
+            if (--shot.Remaining == 0)
             {
-                shotSettlementPending = false;
-                int drainUnits = shotHasCompletedDrain ? Mathf.Max(0, settings.landingChargeUnits) : 0;
+                int drainUnits = shot.CompletedDrain ? Mathf.Max(0, settings.landingChargeUnits) : 0;
                 AddCardChargeUnits(drainUnits);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[V4CardCharge] shot={chargeShotNumber} greenContacts={greenShotContacts} " +
-                    $"greenUnits={greenShotUnits} drainUnits={drainUnits} pending={PendingCardRewards} (4 units = 1 point)");
+                Debug.Log($"[V4CardCharge] shot={shot.Number} greenContacts={shot.GreenContacts} " +
+                    $"greenUnits={shot.GreenUnits} drainUnits={drainUnits} pending={PendingCardRewards} (4 units = 1 point)");
 #endif
             }
             // The progress must be banked before the screen evaluates a win or an empty magazine.
@@ -981,11 +1018,11 @@ namespace PinballRoguelite
                     float angle = Mathf.Lerp(-22f, 22f, children == 1 ? .5f : (float)spawned / (children - 1));
                     Vector2 velocity = Quaternion.Euler(0f, 0f, angle) * baseVelocity.normalized * speed;
                     var child = SpawnMarble(source.Marble.Kind, origin + UnityEngine.Random.insideUnitCircle * .08f,
-                        velocity, source.SplitGeneration + 1, source.VortexReturnsUsed);
+                        velocity, source.SplitGeneration + 1, source.VortexReturnsUsed, source.Shot);
                     if (child == null) break;
                     child.CardDamageScale = source.CardDamageScale;
                     ApplyPlayfieldMarbleCards(child);
-                    CheckSplitFrenzy();
+                    CheckSplitFrenzy(source.Shot);
                 }
             }
             finally
@@ -1232,6 +1269,13 @@ namespace PinballRoguelite
                 Transform slot = FindMonsterSlot(pegs, radius, boss);
                 if (slot == null)
                 {
+                    if (generatedLevel != null && monsters.Count > 0)
+                    {
+                        Debug.LogWarning($"[Level {generatedLevel.LevelId}] No more safe monster slots. Limited to {index}/{total}.");
+                        break;
+                    }
+                    if (generatedLevel != null)
+                        throw new InvalidBoardLayoutException($"[Level {generatedLevel.LevelId}] No safe monster socket for {definition?.id}.");
                     Debug.LogError($"[V4 Encounter] No room for monster {index + 1}/{total} at LV{localLevel}. Check encounter counts and Boss scale.");
                     break;
                 }

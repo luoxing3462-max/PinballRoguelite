@@ -664,6 +664,48 @@ namespace PinballRoguelite.Tests
         }
 
         [UnityTest]
+        public IEnumerator MarbleHitPointsRetireAfterTwoPhysicalMonsterContacts()
+        {
+            var board = new V4PinballBoard(new V4PinballSettings(), null, 138);
+            board.Build(null, false, 1);
+            try
+            {
+                int retired = 0;
+                board.MarbleRetired += _ => retired++;
+                Assert.That(board.TryLaunchCharged(MarbleCatalog.Normal, .5f, out var ball), Is.True);
+                for (int i = 0; i < 180 && !ball.HasExitedLauncher; i++)
+                    yield return new WaitForFixedUpdate();
+                Assert.That(ball.HasExitedLauncher, Is.True);
+                Assert.That(ball.RemainingHitPoints, Is.EqualTo(2));
+                var target = board.Monsters[0];
+                float start = target.CurrentHealth;
+                Vector2 center = new Vector2(0f, 4.4f);
+                target.transform.position = center;
+                var body = ball.Marble.Body;
+                for (int hit = 1; hit <= 2; hit++)
+                {
+                    body.position = center + Vector2.up * .85f;
+                    body.linearVelocity = Vector2.down * 5f;
+                    for (int i = 0; i < 16 && target.CurrentHealth > start - hit; i++)
+                        yield return new WaitForFixedUpdate();
+                    Assert.That(target.CurrentHealth, Is.EqualTo(start - hit));
+                    Assert.That(ball.RemainingHitPoints, Is.EqualTo(2 - hit));
+                    Assert.That(body.simulated, Is.EqualTo(hit == 1));
+                    Assert.That(retired, Is.EqualTo(hit - 1));
+                }
+
+                board.HandleMonsterHit(ball, target);
+                Assert.That(target.CurrentHealth, Is.EqualTo(start - 2));
+                Assert.That(retired, Is.EqualTo(1));
+                Assert.That(board.IsBoardResolved, Is.True);
+                Assert.That(board.CardCharge, Is.Zero);
+                yield return new WaitForSeconds(.1f);
+                Assert.That(ball == null, Is.True);
+            }
+            finally { board.Dispose(); }
+        }
+
+        [UnityTest]
         public IEnumerator V2SplitAndPhysicsCardsAffectRealMarbles()
         {
             var catalog = V4CardCatalog.Load();
@@ -700,14 +742,19 @@ namespace PinballRoguelite.Tests
                 Assert.That(board.UnresolvedMarbleCount, Is.EqualTo(3));
                 var splitChild = board.ActiveMarbles[2];
                 Assert.That(splitChild.SplitGeneration, Is.EqualTo(2));
+                Assert.That(twin.RemainingHitPoints, Is.EqualTo(1));
+                Assert.That(splitChild.RemainingHitPoints, Is.EqualTo(2));
                 board.HandleMonsterHit(twin, target);
                 Assert.That(target.CurrentHealth, Is.EqualTo(initial - 3f).Within(.01f));
                 board.HandleMonsterHit(splitChild, target);
                 board.HandleMonsterHit(splitChild, target);
                 Assert.That(target.CurrentHealth, Is.EqualTo(initial - 4.5f).Within(.01f));
-                Assert.That(board.UnresolvedMarbleCount, Is.EqualTo(3));
+                Assert.That(board.UnresolvedMarbleCount, Is.EqualTo(1));
+                Assert.That(twin.Marble.Body.simulated, Is.False);
+                Assert.That(splitChild.Marble.Body.simulated, Is.False);
+                Assert.That(parent.RemainingHitPoints, Is.EqualTo(2));
                 yield return new WaitForFixedUpdate();
-                Assert.That(twin.Marble.Body.simulated, Is.True);
+                Assert.That(parent.Marble.Body.simulated, Is.True);
             }
             finally { board.Dispose(); }
         }
@@ -786,7 +833,8 @@ namespace PinballRoguelite.Tests
             foreach (string id in new[] { "CARD_11", "CARD_27", "CARD_32" })
                 Assert.That(cards.Choose(Get(id)), Is.True, id);
             Get("CARD_11").chance = Get("CARD_27").chance = 1f;
-            var board = new V4PinballBoard(new V4PinballSettings { normalPegsOnly = false }, null, 138);
+            var settings = new V4PinballSettings { normalPegsOnly = false, drainAmmoReturnPercent = 100 };
+            var board = new V4PinballBoard(settings, null, 138);
             board.AttachRunCards(cards);
             board.Build(null, false);
             try
@@ -806,7 +854,13 @@ namespace PinballRoguelite.Tests
                 board.HandleMonsterHit(ball, monster);
                 board.HandleMonsterHit(ball, monster);
                 Assert.That(monster.CurrentHealth, Is.EqualTo(start - 4f));
+                Assert.That(board.IsBoardResolved, Is.True);
+                Assert.That(board.CardCharge, Is.Zero);
+                Assert.That(board.Ammo, Is.EqualTo(ammo));
 
+                // Test natural exit on a fresh marble after the two-hit retirement.
+                Assert.That(board.TryLaunch(MarbleCatalog.Normal, 12f, out ball), Is.True);
+                ammo = board.Ammo;
                 Rigidbody2D body = ball.Marble.Body;
                 body.position = new Vector2(0f, -6f);
                 body.linearVelocity = Vector2.down * 12f;
@@ -826,7 +880,7 @@ namespace PinballRoguelite.Tests
                 }
                 for (int i = 0; i < 90 && !board.IsBoardResolved; i++) yield return new WaitForFixedUpdate();
                 Assert.That(board.IsBoardResolved, Is.True);
-                Assert.That(board.Ammo, Is.EqualTo(ammo + 1));
+                Assert.That(board.Ammo, Is.EqualTo(ammo + 2), "CARD_27 and the natural drain return are independent.");
                 Assert.That(board.CardCharge, Is.EqualTo(.25f));
             }
             finally { board.Dispose(); }
@@ -918,7 +972,7 @@ namespace PinballRoguelite.Tests
                             damage = 0f;
                             maxAppliedAngle = 0f;
                             board.SetReloadProgress(1f);
-                            board.SetLauncherTravel(33.32f * charge);
+                            board.SetLauncherTravel(119f * charge);
                             Assert.That(board.TryLaunchCharged(MarbleCatalog.Normal, charge, out _), Is.True);
                             int peak = 0;
                             float peakSpeed = 0f;
@@ -1171,6 +1225,8 @@ namespace PinballRoguelite.Tests
                 int ammo = board.Ammo;
                 int retired = 0;
                 board.MarbleRetired += _ => retired++;
+                board.HandleMonsterHit(parent, board.Monsters[0]);
+                Assert.That(parent.RemainingHitPoints, Is.EqualTo(1));
                 var body = parent.Marble.Body;
                 var sprite = parent.GetComponentInChildren<SpriteRenderer>();
                 Vector3 originalScale = sprite.transform.localScale;
@@ -1209,6 +1265,8 @@ namespace PinballRoguelite.Tests
                 yield return new WaitWhile(() => parent.IsVortexRecycling || child.IsVortexRecycling);
                 Assert.That(parent.VortexReturnsUsed, Is.EqualTo(2));
                 Assert.That(child.VortexReturnsUsed, Is.EqualTo(2));
+                Assert.That(parent.RemainingHitPoints, Is.EqualTo(1));
+                Assert.That(child.RemainingHitPoints, Is.EqualTo(2));
                 Assert.That(child.SplitGeneration, Is.EqualTo(1));
                 Assert.That(body.position.x, Is.Not.EqualTo(firstDrop.x));
                 Assert.That(Vector2.Distance(body.position, child.Marble.Body.position), Is.GreaterThan(.38f));
@@ -1291,6 +1349,7 @@ namespace PinballRoguelite.Tests
         {
             var settings = ForceSplitMultiplier(5);
             settings.maximumActiveMarbles = 10;
+            Assert.That(settings.drainAmmoReturnPercent, Is.EqualTo(10));
             var board = new V4PinballBoard(settings, null, 121);
             board.Build(null, false);
             try
@@ -1312,6 +1371,7 @@ namespace PinballRoguelite.Tests
 
                     foreach (var ball in board.ActiveMarbles)
                         ball.Marble.Body.simulated = false;
+                    int ammoBeforeDrain = board.Ammo;
                     while (board.ActiveMarbles.Count > 0)
                     {
                         var ball = board.ActiveMarbles[0];
@@ -1325,6 +1385,9 @@ namespace PinballRoguelite.Tests
                             yield return new WaitForFixedUpdate();
                         Assert.That(board.ActiveMarbles.Count, Is.EqualTo(count - 1));
                         Assert.That(board.CardCharge, Is.EqualTo(count == 1 ? previousCharge + .25f : previousCharge));
+                        // With seed 121 the fifth and sixth balls of the first ten roll 3 and 9.
+                        int refunds = shot == 0 ? Mathf.Clamp(7 - count, 0, 2) : 0;
+                        Assert.That(board.Ammo, Is.EqualTo(ammoBeforeDrain + refunds));
                     }
                 }
 
@@ -1774,7 +1837,8 @@ namespace PinballRoguelite.Tests
         [UnityTest]
         public IEnumerator BottomExitMatchesDesignAndCollectsFallingMarble()
         {
-            var board = new V4PinballBoard(new V4PinballSettings { normalPegsOnly = false }, null, 138);
+            var settings = new V4PinballSettings { normalPegsOnly = false, startingAmmo = 1, drainAmmoReturnPercent = 100 };
+            var board = new V4PinballBoard(settings, null, 138);
             board.Build(null, false);
             try
             {
@@ -1795,6 +1859,10 @@ namespace PinballRoguelite.Tests
                 for (int i = 0; i < 60 && ball.Marble.Body.simulated; i++) yield return new WaitForFixedUpdate();
                 Assert.That(ball.Marble.Body.simulated, Is.False);
                 Assert.That(board.IsBoardResolved, Is.False, "The marble remains active while it sinks.");
+                Assert.That(board.Ammo, Is.Zero);
+                int ammoAtRetirement = -1;
+                board.MarbleRetired += _ => ammoAtRetirement = board.Ammo;
+                exit.SendMessage("OnTriggerEnter2D", ball.GetComponent<CircleCollider2D>());
                 var marbleArt = ball.GetComponentInChildren<SpriteRenderer>();
                 Assert.That(marbleArt.sharedMaterial.shader.name, Is.EqualTo("PinballRoguelite/V4MarbleExit"));
                 float startY = ball.transform.position.y;
@@ -1803,6 +1871,8 @@ namespace PinballRoguelite.Tests
                 for (int i = 0; i < 60 && !board.IsBoardResolved; i++) yield return new WaitForFixedUpdate();
                 Assert.That(board.IsBoardResolved, Is.True);
                 Assert.That(retiredY, Is.EqualTo(visual.bounds.min.y - 19f * unit).Within(.01f));
+                Assert.That(ammoAtRetirement, Is.EqualTo(1));
+                Assert.That(board.Ammo, Is.EqualTo(1));
             }
             finally { board.Dispose(); }
         }
@@ -1823,10 +1893,12 @@ namespace PinballRoguelite.Tests
                 var overlay = tree.Q("launch-charge-overlay");
                 yield return null;
                 yield return null;
+                Assert.That(art.parent.layout.y, Is.EqualTo(776f).Within(.1f));
+                Assert.That(art.parent.layout.yMax, Is.EqualTo(951f).Within(.1f));
                 Rect rest = art.worldBound;
                 Assert.That(rest.height, Is.GreaterThan(0f));
                 Assert.That(overlay.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-                Assert.That(view.SetLaunchCharge(true, 50f), Is.EqualTo(16.66f).Within(.01f));
+                Assert.That(view.SetLaunchCharge(true, 50f), Is.EqualTo(59.5f).Within(.01f));
                 yield return null;
                 yield return null;
                 Assert.That(overlay.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
@@ -1834,7 +1906,7 @@ namespace PinballRoguelite.Tests
                 Assert.That(overlay.resolvedStyle.unityBackgroundImageTintColor, Is.EqualTo(Color.black));
                 Assert.That(overlay.pickingMode, Is.EqualTo(PickingMode.Ignore));
                 Assert.That(art.worldBound.height, Is.EqualTo(rest.height * .66f).Within(.1f));
-                Assert.That(view.SetLaunchCharge(true, 100f), Is.EqualTo(33.32f).Within(.01f));
+                Assert.That(view.SetLaunchCharge(true, 100f), Is.EqualTo(119f).Within(.01f));
                 yield return null;
                 yield return null;
                 Assert.That(art.worldBound.height, Is.EqualTo(rest.height * .32f).Within(.1f));
@@ -1872,14 +1944,14 @@ namespace PinballRoguelite.Tests
                 {
                     board.SetLauncherLoaded(true);
                     Assert.That((Vector2)loaded.position, Is.EqualTo(rest));
-                    board.SetLauncherTravel(33.32f * percent / 100f);
+                    board.SetLauncherTravel(119f * percent / 100f);
                     Vector2 releasePosition = loaded.position;
                     Assert.That(board.TryLaunch(MarbleCatalog.Normal, charge.EvaluateImpulse(percent), out var ball), Is.True);
                     var body = ball.Marble.Body;
                     Assert.That((body.position - releasePosition).magnitude, Is.LessThan(.001f));
                     float pixelsPerUnit = 954f / board.PlayfieldBounds.size.y;
                     Assert.That(379.5f + body.position.x * pixelsPerUnit, Is.EqualTo(701f).Within(.1f));
-                    Assert.That(543f - body.position.y * pixelsPerUnit, Is.EqualTo(885f + 33.32f * percent / 100f).Within(.1f));
+                    Assert.That(543f - body.position.y * pixelsPerUnit, Is.EqualTo(759f + 119f * percent / 100f).Within(.1f));
                     bool reachedMouth = false;
                     bool enteredBoard = false;
                     for (int step = 0; step < 150; step++)
@@ -1931,7 +2003,7 @@ namespace PinballRoguelite.Tests
                         {
                             float charge = charges[i];
                             board.SetReloadProgress(1f);
-                            board.SetLauncherTravel(layout == "lane and rim" ? 0f : 33.32f * charge);
+                            board.SetLauncherTravel(layout == "lane and rim" ? 0f : 119f * charge);
                             Vector2 origin = board.Root.Find("V4LauncherFloor/V4LoadedMarble").position;
                             int ammo = board.Ammo;
                             Assert.That(board.TryLaunchCharged(MarbleCatalog.Normal, charge, out var shot), Is.True);

@@ -15,7 +15,10 @@ namespace PinballRoguelite
         private VisualElement boardRender;
         private BattleCollisionDamageFeedback monsterDamageFeedback;
         private VisualElement cardButton;
-        private Button launchButton;
+        private Button launchButton, rapidButton;
+        private int rapidPointer = -1;
+        internal bool RapidHeld => rapidPointer >= 0;
+        internal float RapidPressedAt { get; private set; }
         private Label goldText;
         private VisualElement ammoStack;
         private VisualElement ammoSlotArt;
@@ -24,6 +27,18 @@ namespace PinballRoguelite
         private readonly Button[] rewardButtons = new Button[4];
         private bool cardReady;
         private bool inputLocked;
+        private Button pauseButton, restartButton, resumeButton, exitButton;
+        private VisualElement pauseOverlay, pausePanel;
+        private Label pauseError;
+        private Rect lastSafeArea;
+        private Vector2 lastViewport;
+        private Vector2Int lastScreen;
+        private bool requireNewPress;
+
+        internal event Action PauseRequested;
+        internal event Action ResumeRequested;
+        internal event Action RestartLevelRequested;
+        internal event Action ExitLevelRequested;
 
         public event Action ChargeStarted;
         public event Action ChargeReleased;
@@ -54,6 +69,14 @@ namespace PinballRoguelite
 
         private void OnDisable()
         {
+            CancelRapidFire();
+            if (rapidButton != null)
+            {
+                rapidButton.UnregisterCallback<PointerDownEvent>(OnRapidDown, TrickleDown.TrickleDown);
+                rapidButton.UnregisterCallback<PointerUpEvent>(OnRapidUp, TrickleDown.TrickleDown);
+                rapidButton.UnregisterCallback<PointerCancelEvent>(OnRapidCancel, TrickleDown.TrickleDown);
+                rapidButton.UnregisterCallback<PointerCaptureOutEvent>(OnRapidCaptureLost);
+            }
             SetLaunchCharge(false);
             monsterDamageFeedback?.Clear();
             if (launchButton != null)
@@ -63,9 +86,18 @@ namespace PinballRoguelite
                 launchButton.UnregisterCallback<PointerCancelEvent>(OnLaunchPointerCancel, TrickleDown.TrickleDown);
                 launchButton.UnregisterCallback<MouseDownEvent>(OnLaunchMouseDown, TrickleDown.TrickleDown);
                 launchButton.UnregisterCallback<MouseUpEvent>(OnLaunchMouseUp, TrickleDown.TrickleDown);
+                launchButton.UnregisterCallback<NavigationSubmitEvent>(OnLaunchSubmit, TrickleDown.TrickleDown);
                 launchButton.clicked -= OnLaunchClicked;
             }
             if (cardButton != null) cardButton.UnregisterCallback<ClickEvent>(OnCardClicked);
+            if (pauseButton != null)
+            {
+                pauseButton.clicked -= OnPause;
+                restartButton.clicked -= OnRestart;
+                resumeButton.clicked -= OnResume;
+                exitButton.clicked -= OnExit;
+            }
+            root = null;
         }
 
         private void Bind()
@@ -78,7 +110,27 @@ namespace PinballRoguelite
                 monsterDamageFeedback = new BattleCollisionDamageFeedback(boardRender, null, compact: true);
             cardButton = root?.Q<VisualElement>("card-reward-button-card");
             launchButton = root?.Q<Button>("launch-button");
-            if (root != null) GameText.LocalizeTree(root);
+            if (root == null) return;
+            document.rootVisualElement.style.backgroundColor = (Color)new Color32(63, 84, 104, 255);
+            GameText.LocalizeTree(document.rootVisualElement);
+            rapidButton = root.Q<Button>("rapid-fire-button");
+            rapidButton.Q("rapid-fire-text").EnableInClassList("english", GameText.IsEnglish);
+            rapidButton.RegisterCallback<PointerDownEvent>(OnRapidDown, TrickleDown.TrickleDown);
+            rapidButton.RegisterCallback<PointerUpEvent>(OnRapidUp, TrickleDown.TrickleDown);
+            rapidButton.RegisterCallback<PointerCancelEvent>(OnRapidCancel, TrickleDown.TrickleDown);
+            rapidButton.RegisterCallback<PointerCaptureOutEvent>(OnRapidCaptureLost);
+            pauseButton = root.Q<Button>("v4-pause");
+            pauseOverlay = document.rootVisualElement.Q("v4-pause-overlay");
+            pausePanel = pauseOverlay.Q("v4-pause-panel");
+            restartButton = pausePanel.Q<Button>("v4-pause-restart");
+            resumeButton = pausePanel.Q<Button>("v4-pause-resume");
+            exitButton = pausePanel.Q<Button>("v4-pause-exit");
+            pauseError = pausePanel.Q<Label>("v4-pause-error");
+            pauseButton.clicked += OnPause;
+            restartButton.clicked += OnRestart;
+            resumeButton.clicked += OnResume;
+            exitButton.clicked += OnExit;
+            lastViewport = Vector2.zero;
             if (GameText.IsEnglish && launchButton != null)
             {
                 launchButton.Q("launch-button-text").style.display = DisplayStyle.None;
@@ -105,35 +157,66 @@ namespace PinballRoguelite
                 launchButton.RegisterCallback<PointerCancelEvent>(OnLaunchPointerCancel, TrickleDown.TrickleDown);
                 launchButton.RegisterCallback<MouseDownEvent>(OnLaunchMouseDown, TrickleDown.TrickleDown);
                 launchButton.RegisterCallback<MouseUpEvent>(OnLaunchMouseUp, TrickleDown.TrickleDown);
+                launchButton.RegisterCallback<NavigationSubmitEvent>(OnLaunchSubmit, TrickleDown.TrickleDown);
                 launchButton.clicked += OnLaunchClicked;
             }
             if (cardButton != null) cardButton.RegisterCallback<ClickEvent>(OnCardClicked);
         }
 
-        public void SetLevelProgress(BattleLevelType[] levels, int currentLevel)
+        private void OnPause() => PauseRequested?.Invoke();
+        private void OnRestart() => RestartLevelRequested?.Invoke();
+        private void OnResume() => ResumeRequested?.Invoke();
+        private void OnExit() => ExitLevelRequested?.Invoke();
+
+        private void LateUpdate()
         {
-            var hud = root.Q("top-hud");
-            var track = hud.Q("attack-countdown-track");
-            hud.Clear();
-            hud.Add(track);
-            float[] originalCenters = { 271.5f, 320.5f, 368.5f, 417.5f, 474.5f };
-            for (int index = 0; index < levels.Length; index++)
-            {
-                bool boss = levels[index] == BattleLevelType.Boss;
-                bool completed = index + 1 < currentLevel;
-                bool current = index + 1 == currentLevel;
-                var marker = new VisualElement { name = $"level-progress-{index + 1}", pickingMode = PickingMode.Ignore };
-                marker.AddToClassList(boss ? "attack-countdown-sword" : "attack-countdown-step");
-                if (!boss) marker.AddToClassList(completed || current ? "level-progress-lit" : "step-01");
-                marker.EnableInClassList("level-progress-complete", completed);
-                marker.EnableInClassList("level-progress-current", current);
-                marker.EnableInClassList("level-progress-future-boss", boss && !current && !completed);
-                float center = levels.Length == originalCenters.Length ? originalCenters[index] :
-                    Mathf.Lerp(originalCenters[0], originalCenters[4], levels.Length == 1 ? 1f : index / (levels.Length - 1f));
-                marker.style.left = center - (boss ? 21.5f : 12.5f);
-                if (!boss) marker.style.top = 81;
-                hud.Add(marker);
-            }
+            if (root == null) return;
+            Vector2 size = document.rootVisualElement.contentRect.size;
+            Rect safe = Screen.safeArea;
+            var screen = new Vector2Int(Screen.width, Screen.height);
+            if (!(size.x > 0 && size.y > 0) || screen.x <= 0 || screen.y <= 0 ||
+                (lastViewport == size && lastSafeArea == safe && lastScreen == screen)) return;
+            lastViewport = size;
+            lastSafeArea = safe;
+            lastScreen = screen;
+            if (safe.width <= 0 || safe.height <= 0) safe = new Rect(0, 0, screen.x, screen.y);
+            float left = size.x * safe.xMin / screen.x;
+            float top = size.y * (1 - safe.yMax / screen.y);
+            float right = size.x * (1 - safe.xMax / screen.x);
+            float bottom = size.y * safe.yMin / screen.y;
+            float width = size.x - left - right, height = size.y - top - bottom;
+            // Fit the original artwork as one unit, including the launcher and its hit area.
+            float fit = Mathf.Min(width / 750f, height / 1334f);
+            root.style.scale = new Scale(new Vector3(fit, fit, 1));
+            root.style.left = left + (width - 750f * fit) * .5f;
+            root.style.top = top + (height - 1334f * fit) * .5f;
+            pauseOverlay.style.paddingLeft = left;
+            pauseOverlay.style.paddingRight = right;
+            pauseOverlay.style.paddingTop = top;
+            pauseOverlay.style.paddingBottom = bottom;
+            float scale = Mathf.Min(1f, Mathf.Min(width / 556f, height / 604f));
+            pausePanel.style.scale = new Scale(new Vector3(scale, scale, 1f));
+        }
+
+        internal void SetPauseAvailable(bool available)
+        {
+            if (pauseButton == null) return;
+            pauseButton.SetEnabled(available);
+            pauseButton.style.display = available ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        internal void SetPauseVisible(bool visible)
+        {
+            if (visible) requireNewPress = true;
+            pauseError.style.display = DisplayStyle.None;
+            pauseOverlay.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (visible) resumeButton.Focus();
+        }
+
+        internal void ShowPauseSaveError()
+        {
+            pauseError.text = GameText.Tr("保存失败，请重试。");
+            pauseError.style.display = DisplayStyle.Flex;
         }
 
         internal OpeningFourChoiceController ShowOpeningChoice(float opacity, Func<V4PegKind, bool> choose)
@@ -261,8 +344,51 @@ namespace PinballRoguelite
                 if (button != null) button.userData = null;
         }
 
+        internal void SetRapidEnabled(bool enabled)
+        {
+            if (!enabled) CancelRapidFire();
+            rapidButton.SetEnabled(enabled);
+        }
+
+        private void OnRapidDown(PointerDownEvent evt)
+        {
+            if (evt.button != 0 || RapidHeld || !rapidButton.enabledInHierarchy) return;
+            evt.StopImmediatePropagation();
+            rapidPointer = evt.pointerId;
+            RapidPressedAt = Time.time;
+            requireNewPress = true;
+            rapidButton.CapturePointer(rapidPointer);
+            rapidButton.AddToClassList("is-held");
+        }
+
+        private void OnRapidUp(PointerUpEvent evt)
+        {
+            if (evt.pointerId == rapidPointer && evt.button == 0) CancelRapidFire();
+        }
+
+        private void OnRapidCancel(PointerCancelEvent evt)
+        {
+            if (evt.pointerId == rapidPointer) CancelRapidFire();
+        }
+
+        private void OnRapidCaptureLost(PointerCaptureOutEvent evt)
+        {
+            if (evt.pointerId == rapidPointer) CancelRapidFire();
+        }
+
+        internal void CancelRapidFire()
+        {
+            if (!RapidHeld) return;
+            int pointer = rapidPointer;
+            rapidPointer = -1;
+            rapidButton.RemoveFromClassList("is-held");
+            if (rapidButton.HasPointerCapture(pointer)) rapidButton.ReleasePointer(pointer);
+        }
+
         private void OnLaunchPointerDown(PointerDownEvent _)
         {
+            if (inputLocked) return;
+            requireNewPress = false;
             Debug.Log("[V4Launch] UI PointerDown received.", this);
             ChargeStarted?.Invoke();
         }
@@ -281,6 +407,8 @@ namespace PinballRoguelite
 
         private void OnLaunchMouseDown(MouseDownEvent _)
         {
+            if (inputLocked) return;
+            requireNewPress = false;
             Debug.Log("[V4Launch] UI MouseDown received.", this);
             ChargeStarted?.Invoke();
         }
@@ -293,6 +421,8 @@ namespace PinballRoguelite
 
         private void ReleaseLaunchFromAnyPressPath()
         {
+            // A second finger may have opened the menu while launch held a capture.
+            if (inputLocked || requireNewPress) return;
             // Some Editor input routes currently forward only PointerUp to this retained-mode
             // button.  StartCharging is idempotent, so calling it here preserves a normal held
             // charge while also turning an up-only short click into a valid minimum-power launch.
@@ -302,8 +432,11 @@ namespace PinballRoguelite
             ChargeReleased?.Invoke();
         }
 
+        private void OnLaunchSubmit(NavigationSubmitEvent _) => requireNewPress = false;
+
         private void OnLaunchClicked()
         {
+            if (inputLocked || requireNewPress) return;
             // This is the final short-press fallback for panels that emit ClickEvent but do not
             // forward a down event. StartCharging is idempotent, so it does not disturb a
             // genuine hold that already started through PointerDown or MouseDown.

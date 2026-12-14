@@ -1,0 +1,16 @@
+{
+  "generatorVersion": 1,
+  "seedSalt": 42731,
+  "minPegDistancePixels": 80,
+  "selectionAttempts": 12,
+  "bands": [
+    { "through": 5, "theme": "demon-castle", "minPegs": 8, "maxPegs": 12, "minEnemies": 2, "maxEnemies": 3 },
+    { "through": 10, "theme": "clockwork-workshop", "minPegs": 10, "maxPegs": 14, "minEnemies": 3, "maxEnemies": 4 },
+    { "through": 15, "theme": "searing-furnace", "minPegs": 11, "maxPegs": 16, "minEnemies": 3, "maxEnemies": 5 },
+    { "through": 20, "theme": "inverted-belfry", "minPegs": 12, "maxPegs": 18, "minEnemies": 4, "maxEnemies": 6 },
+    { "through": 25, "theme": "abyss-throne", "minPegs": 12, "maxPegs": 18, "minEnemies": 4, "maxEnemies": 6 }
+  ],
+  "eliteLevels": [],
+  "bossInterval": 10,
+  "bossLevels": []
+}

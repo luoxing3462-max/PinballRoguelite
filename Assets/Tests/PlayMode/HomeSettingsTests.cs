@@ -28,9 +28,8 @@ namespace PinballRoguelite.Tests
                 game.ShowHome();
                 var home = ScreenTree(game);
                 Assert.That(home.Q("Home_Button_Map"), Is.Null);
-                Click(home.Q<Button>("Home_Button_ChapterNext"));
-                Assert.That(home.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo("第二章"));
-                Assert.That(home.Q<Button>("Home_Button_Start").enabledInHierarchy, Is.False);
+                Assert.That(home.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 1"));
+                Assert.That(home.Q<Button>("Home_Button_Start").enabledInHierarchy, Is.True);
                 Click(home.Q<Button>("Home_Button_Settings"));
                 var settings = home.Q("SettingsOverlay");
                 Assert.That(settings, Is.Not.Null);
@@ -59,8 +58,7 @@ namespace PinballRoguelite.Tests
                 var language = settings.Q<DropdownField>("LanguageMode");
                 language.value = "English";
                 Assert.That(settings.Q<Label>("SettingsTitle").text, Is.EqualTo("Settings"));
-                Assert.That(home.Q<Label>("HomeChapterName").text, Is.EqualTo("Eerie Toy Workshop"));
-                Assert.That(home.Q("Home_ChapterMonsterPreview_Enemy01").tooltip, Is.EqualTo("Clockwork Mouse"));
+                Assert.That(home.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 1"));
                 Click(settings.Q<Button>("RestorePurchases"));
                 Assert.That(settings.Q<Label>("SettingsFeedback").text, Does.Contain("not available"));
                 Click(settings.Q<Button>("SupportPrivacy"));
@@ -71,8 +69,8 @@ namespace PinballRoguelite.Tests
                 Click(settings.Q<Button>("SettingsBack"));
                 Click(settings.Q<Button>("SettingsClose"));
                 Assert.That(home.Q("SettingsOverlay"), Is.Null);
-                Assert.That(home.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo("Chapter II"));
-                Assert.That(home.Q<Button>("Home_Button_ChapterNext").enabledInHierarchy, Is.True);
+                Assert.That(home.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo("LEVEL 1"));
+                Assert.That(home.Q<Button>("Home_Button_ChapterNext").enabledInHierarchy, Is.False);
 
                 Click(home.Q<Button>("Home_Button_CardShop"));
                 var shop = ScreenTree(game);
@@ -87,7 +85,7 @@ namespace PinballRoguelite.Tests
                 yield return null;
                 Assert.That(game.CurrentScreen, Is.TypeOf<GameplayScreen>());
                 Assert.That(game.CurrentScreen.GetComponentInChildren<V4BattleUIController>().GetComponent<UIDocument>().rootVisualElement
-                    .Q<Label>("Card_Explosion_Description").text, Does.Contain("blast all enemies"));
+                    .Q<Label>("Card_Explosion_Description"), Is.Null);
 
                 yield return SceneManager.LoadSceneAsync("Main");
                 yield return null;
@@ -130,7 +128,7 @@ namespace PinballRoguelite.Tests
                 try
                 {
                     var home = host.AddComponent<HomeScreenController>();
-                    home.Setup(panel, game.CardCollection, BattleProgression.Load(), _ => false, null, null);
+                    home.Setup(panel, game.CardCollection, () => false, null, null);
                     var tree = host.GetComponent<UIDocument>().rootVisualElement;
                     Click(tree.Q<Button>("Home_Button_Settings"));
                     var artboard = tree.Q("HomeArtboard");

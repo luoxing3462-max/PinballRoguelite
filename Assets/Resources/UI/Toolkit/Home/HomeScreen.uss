@@ -224,15 +224,16 @@
 }
 
 #Home_Text_ChapterTitle {
-    left: 314px;
-    top: 296px;
-    width: 123px;
-    height: 40px;
-    font-size: 32px;
+    left: 180px;
+    top: 282px;
+    width: 390px;
+    height: 60px;
+    color: #26334b;
+    font-size: 40px;
     -unity-text-align: middle-center;
 }
 
-.home-language-en #Home_Text_ChapterTitle { font-size: 23px; }
+.home-legacy-chapter { display: none; }
 
 #HomeChapterName {
     left: 180px;

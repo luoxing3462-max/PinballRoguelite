@@ -15,6 +15,7 @@ namespace PinballRoguelite
     internal sealed class V4RunCheckpoint
     {
         public string territory;
+        public bool continuous, awaitingConfirmation, startedBattle;
         public int level;
         public bool pendingCoreReward;
         public bool pendingBossResult;
@@ -71,17 +72,20 @@ namespace PinballRoguelite
 
         public void StartNewRun() => StartNewRun(BattleProgression.Load());
 
-        internal void StartNewRun(BattleProgression chapter)
+        internal void StartNewRun(BattleProgression chapter) => ResetBattle(chapter, chapter.LevelAt(1));
+
+        private void ResetBattle(BattleProgression chapter, BattleLevel level)
         {
             Progression = chapter;
             CompletedLevels = 0;
-            ActiveLevel = Progression.LevelAt(1);
+            ActiveLevel = level;
             v4CoreInstallations.Clear();
             V4CoreRewardPending = false;
-            V4BossResultPending = false;
+            V4BossResultPending = AwaitingConfirmation = false;
             V4Cards.Reset();
             CoreRerolled = PreparationPending = PreparationUsed = false;
             RerolledAtLevel = 0;
+            startedBattle = false;
             BattleSeed = Guid.NewGuid().GetHashCode();
             StoreBattleId = Guid.NewGuid().ToString("N");
             ResetBattleGold();
@@ -91,6 +95,77 @@ namespace PinballRoguelite
             equippedMarbleIds.Clear();
             equippedMarbleIds.Add(MarbleCatalog.Normal);
             equippedMarbleIds.Add(MarbleCatalog.Normal);
+        }
+
+        internal bool AwaitingConfirmation { get; private set; }
+        private bool startedBattle;
+        internal void MarkShotStarted() => startedBattle = true;
+
+        // Discard the shot and build, but keep the receipt ledger for this level.
+        // A later retry must not pay the same enemy or coin pickup twice.
+        internal bool ResetLevelCheckpoint(BattleLevel level, V4CardCollection wallet)
+        {
+            if (wallet == null || level?.Continuous != true || wallet.HighestUnlockedLevel != level.LevelId ||
+                !CanPayBattle(level, wallet)) return false;
+            return wallet.SetRunCheckpoint(new V4RunCheckpoint
+            {
+                continuous = true, territory = Progression.territoryId, level = level.LevelId,
+                battleSeed = BattleSeed, storeBattleId = Guid.NewGuid().ToString("N"),
+                goldKillClaims = new List<int>(goldKillClaims), goldPegClaimed = goldPegClaimed,
+                battleGold = BattleGold, coins = Effects.Coins
+            });
+        }
+
+        internal bool StartCurrentLevel(V4CardCollection wallet)
+        {
+            var level = BattleProgression.ForLevel(wallet.HighestUnlockedLevel);
+            ResetBattle(level.Theme, level);
+            var saved = wallet.RunCheckpoint;
+            if (saved != null && saved.continuous && saved.level == level.LevelId)
+            {
+                // Restart an interrupted attempt on its original board. Never repay its kills.
+                StoreBattleId = saved.storeBattleId;
+                BattleSeed = saved.battleSeed;
+                BattleGold = saved.battleGold;
+                goldKillClaims = new List<int>(saved.goldKillClaims ?? new List<int>());
+                goldPegClaimed = saved.goldPegClaimed;
+                Effects.AddCoins(saved.coins);
+                AwaitingConfirmation = saved.awaitingConfirmation;
+                startedBattle = saved.startedBattle;
+                if (saved.ammo >= 0) Effects.SetV4Ammo(saved.ammo);
+                RestoreCards(saved, wallet.Catalog);
+                return true;
+            }
+            if (wallet.SetRunCheckpoint(Snapshot(level.LevelId, false))) return true;
+            EndRun();
+            return false;
+        }
+
+        internal bool PrepareLevelVictory(BattleLevel level, V4CardCollection wallet)
+        {
+            if (!level.Continuous || !CanPayBattle(level, wallet)) return false;
+            var pending = Snapshot(level.LevelId, false);
+            pending.awaitingConfirmation = true;
+            int reward = Progression.goldRewards.ForResult(level.RewardTier, true);
+            int bounty = level.IsBossBattle ? wallet.GrowthBonus("SKILL_07") :
+                level.Type == BattleLevelType.Normal ? wallet.GrowthBonus("SKILL_06") : 0;
+            pending.battleGold.settlement = reward;
+            pending.battleGold.talent = AccountGrowth.ApplyPercent(reward, bounty) - reward;
+            AddSettlementExperience(ref pending.battleGold, level, wallet, true);
+            if (!wallet.SetRunCheckpoint(pending)) return false;
+            AwaitingConfirmation = true;
+            BattleGold = pending.battleGold;
+            return true;
+        }
+
+        internal bool ConfirmLevelVictory(BattleLevel level, V4CardCollection wallet)
+        {
+            if (!AwaitingConfirmation || level != ActiveLevel || !level.Continuous) return false;
+            var snapshot = Snapshot(level.LevelId, false);
+            if (!wallet.CompleteTalentLevelWithCheckpoint(level.RewardTier, 0, null, snapshot,
+                    BattleGold.settlement, BattleGold.totalXp, BattleGold.talent, level.LevelId)) return false;
+            EndRun();
+            return true;
         }
 
         public bool SetEquippedMarbles(IReadOnlyList<string> marbleIds)
@@ -114,10 +189,11 @@ namespace PinballRoguelite
         private bool CanPayBattle(BattleLevel level, V4CardCollection collection)
         {
             if (level == null || ActiveLevel != level || V4CoreRewardPending || V4BossResultPending || PreparationPending ||
-                v4CoreInstallations.Count != level.Number) return false;
+                AwaitingConfirmation || (!level.Continuous && v4CoreInstallations.Count != level.Number)) return false;
             var stored = collection?.RunCheckpoint;
             return collection == null || (stored != null && stored.territory == Progression.territoryId &&
-                stored.level == level.Number &&
+                stored.level == level.Number && stored.continuous == level.Continuous &&
+                (!level.Continuous || (stored.storeBattleId == StoreBattleId && !stored.awaitingConfirmation)) &&
                 !stored.pendingCoreReward && !stored.pendingBossResult);
         }
 
@@ -160,7 +236,7 @@ namespace PinballRoguelite
 
         internal bool OpenV4Victory(BattleLevel level, V4CardCollection collection)
         {
-            if (!CanPayBattle(level, collection)) return false;
+            if (level?.Continuous == true || !CanPayBattle(level, collection)) return false;
             bool boss = level.Number == Progression.levels.Length;
             var checkpoint = Snapshot(level.Number, pending: !boss);
             checkpoint.pendingBossResult = boss;
@@ -191,7 +267,7 @@ namespace PinballRoguelite
         {
             if (!CanPayBattle(level, collection)) return false;
             int reward = eligible
-                ? Progression.goldRewards?.ForResult(level.Number, false) ?? 0 : 0;
+                ? Progression.goldRewards?.ForResult(level.RewardTier, false) ?? 0 : 0;
             var gold = BattleGold;
             AddSettlementExperience(ref gold, level, collection, false, eligible);
             if (collection != null && !collection.CreditWithCheckpoint(reward, null, gold.totalXp)) return false;
@@ -260,7 +336,12 @@ namespace PinballRoguelite
 
         internal bool SaveV4CardProgress(V4CardCollection collection)
         {
-            if (collection == null || ActiveLevel == null || v4CoreInstallations.Count != ActiveLevel.Number) return true;
+            if (collection == null || ActiveLevel == null) return true;
+            if (ActiveLevel.Continuous)
+            {
+                if (collection.RunCheckpoint?.storeBattleId != StoreBattleId) return false;
+            }
+            else if (v4CoreInstallations.Count != ActiveLevel.Number) return true;
             return collection.SetRunCheckpoint(Snapshot(ActiveLevel.Number, V4CoreRewardPending));
         }
 
@@ -306,7 +387,7 @@ namespace PinballRoguelite
 
         internal bool TryRestoreV4Checkpoint(V4RunCheckpoint checkpoint, V4CardCatalog catalog)
         {
-            if (checkpoint == null) return false;
+            if (checkpoint == null || checkpoint.continuous) return false;
             var progression = BattleProgression.Find(checkpoint.territory);
             if (progression == null || checkpoint.level < 1 ||
                 checkpoint.level > progression.levels.Length || checkpoint.cores == null ||
@@ -349,6 +430,12 @@ namespace PinballRoguelite
             BattleGold = checkpoint.battleGold;
             goldKillClaims = checkpoint.goldKillClaims == null ? new List<int>() : new List<int>(checkpoint.goldKillClaims);
             goldPegClaimed = checkpoint.goldPegClaimed;
+            RestoreCards(checkpoint, catalog);
+            return true;
+        }
+
+        private void RestoreCards(V4RunCheckpoint checkpoint, V4CardCatalog catalog)
+        {
             V4Cards.RestoreRanks(checkpoint.cards, catalog, checkpoint.extraChoice);
             V4Cards.RewardsClaimed = Math.Max(0, checkpoint.cardRewardsClaimed);
             long legacyPoints = Math.Min(checkpoint.cardChargePoints, long.MaxValue / V4RunCards.ChargeUnitsPerPoint);
@@ -357,12 +444,14 @@ namespace PinballRoguelite
                 ? checkpoint.cardChargeThresholdUnits : 4 * V4RunCards.ChargeUnitsPerPoint);
             V4Cards.RestoreChargeUnits(checkpoint.cardChargeUnits != 0
                 ? checkpoint.cardChargeUnits : Math.Max(0L, legacyPoints) * V4RunCards.ChargeUnitsPerPoint);
-            return true;
         }
 
         private V4RunCheckpoint Snapshot(int level, bool pending) => new V4RunCheckpoint
         {
             territory = Progression.territoryId,
+            continuous = ActiveLevel.Continuous,
+            startedBattle = this.startedBattle,
+            awaitingConfirmation = AwaitingConfirmation,
             level = level,
             pendingCoreReward = pending,
             pendingBossResult = V4BossResultPending,
@@ -383,7 +472,7 @@ namespace PinballRoguelite
 
         public bool CompleteLevel(BattleLevel level)
         {
-            if (level == null || ActiveLevel != level || V4CoreRewardPending) return false;
+            if (level == null || level.Continuous || ActiveLevel != level || V4CoreRewardPending) return false;
             CompletedLevels++;
             ActiveLevel = CompletedLevels < Progression.levels.Length
                 ? Progression.LevelAt(CompletedLevels + 1) : null;
@@ -401,7 +490,7 @@ namespace PinballRoguelite
             ActiveLevel = null;
             v4CoreInstallations.Clear();
             V4CoreRewardPending = false;
-            V4BossResultPending = false;
+            V4BossResultPending = AwaitingConfirmation = false;
             V4Cards.Reset();
         }
     }

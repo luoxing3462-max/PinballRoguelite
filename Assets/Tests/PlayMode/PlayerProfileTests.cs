@@ -47,7 +47,6 @@ namespace PinballRoguelite.Tests
                 UseWallet(game, wallet);
                 yield return null;
                 var tree = Tree(game);
-                Click(tree, "Home_Button_ChapterNext");
                 string chapter = tree.Q<Label>("Home_Text_ChapterTitle").text;
                 Click(tree, "Home_Button_PlayerAvatar");
                 yield return null;
@@ -180,7 +179,7 @@ namespace PinballRoguelite.Tests
                     try
                     {
                         host.AddComponent<HomeScreenController>().Setup(panel, wallet,
-                            BattleProgression.Load(), _ => false, null, null);
+                            () => false, null, null);
                         var tree = host.GetComponent<UIDocument>().rootVisualElement;
                         Click(tree, "Home_Button_PlayerAvatar");
                         var profile = tree.Q("ProfileScreenRoot");

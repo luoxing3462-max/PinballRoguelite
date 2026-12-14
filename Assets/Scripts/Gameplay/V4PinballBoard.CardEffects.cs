@@ -5,12 +5,6 @@ namespace PinballRoguelite
 {
     public sealed partial class V4PinballBoard
     {
-        private bool splitFrenzyTriggered;
-        private float splitFrenzyEnds;
-        private bool naturalExitChecked;
-        private int lightningPegContacts;
-        private int lightningStorms;
-
         internal Func<V4ShopCard, bool> GetCardEligibility()
         {
             int availablePegs = 0;
@@ -27,18 +21,12 @@ namespace PinballRoguelite
 
         private void BeginCardShot(V4MarbleState source)
         {
-            splitFrenzyTriggered = false;
-            splitFrenzyEnds = 0f;
-            naturalExitChecked = false;
-            lightningPegContacts = 0;
-            lightningStorms = 0;
-
             var twin = runCards.Effect("CARD_02");
             if (twin != null && TryFindVortexDrop(MarbleRadiusForCards(source), out Vector2 drop))
                 SpawnCardChild(source, drop, Vector2.down * settings.vortexRecovery.dropSpeed,
                     Mathf.Clamp(twin.amount, .05f, 1f), fromSplit: false);
 
-            CheckSplitFrenzy();
+            CheckSplitFrenzy(source.Shot);
         }
 
         private float MarbleRadiusForCards(V4MarbleState state)
@@ -58,7 +46,7 @@ namespace PinballRoguelite
             try
             {
                 child = SpawnMarble(source.Marble.Kind, position, impulse,
-                    source.SplitGeneration + 1, source.VortexReturnsUsed);
+                    source.SplitGeneration + 1, source.VortexReturnsUsed, source.Shot);
             }
             finally
             {
@@ -69,7 +57,7 @@ namespace PinballRoguelite
             child.CardDamageScale = damageScale;
             child.WasCreatedBySplit = fromSplit;
             ApplyPlayfieldMarbleCards(child);
-            CheckSplitFrenzy();
+            CheckSplitFrenzy(source.Shot);
         }
 
         internal void ApplyPlayfieldCardsAfterLaunch(V4MarbleState state)
@@ -96,20 +84,19 @@ namespace PinballRoguelite
             state.CardSizeScale = size;
         }
 
-        private void CheckSplitFrenzy()
+        private void CheckSplitFrenzy(V4Shot shot)
         {
             var frenzy = runCards.Effect("CARD_06");
-            if (frenzy == null || splitFrenzyTriggered) return;
+            if (frenzy == null || shot.FrenzyEnds > 0f) return;
 
             int simulated = 0;
             foreach (V4MarbleState state in activeMarbles)
-                if (state.CanInteractWithBoard && state.Marble.Body.simulated) simulated++;
+                if (state.Shot == shot && state.CanInteractWithBoard && state.Marble.Body.simulated) simulated++;
             if (simulated < Mathf.Max(1, frenzy.threshold)) return;
 
-            splitFrenzyTriggered = true;
-            splitFrenzyEnds = Time.time + Mathf.Max(Time.fixedDeltaTime, frenzy.duration);
+            shot.FrenzyEnds = Time.time + Mathf.Max(Time.fixedDeltaTime, frenzy.duration);
             foreach (V4MarbleState state in activeMarbles)
-                state.HasSplitFrenzy = state.CanInteractWithBoard && state.Marble.Body.simulated;
+                if (state.Shot == shot) state.HasSplitFrenzy = state.CanInteractWithBoard && state.Marble.Body.simulated;
         }
 
         private void RecordChargeContact(V4MarbleState state)
@@ -129,7 +116,7 @@ namespace PinballRoguelite
             }
 
             var frenzy = runCards.Effect("CARD_06");
-            if (frenzy != null && Time.time < splitFrenzyEnds && (state.HasSplitFrenzy || frenzy.affectsLaterMarbles))
+            if (frenzy != null && Time.time < state.Shot.FrenzyEnds && (state.HasSplitFrenzy || frenzy.affectsLaterMarbles))
                 damage += CardAmount(frenzy.id);
             if (state.VortexHitPending)
             {
@@ -170,13 +157,13 @@ namespace PinballRoguelite
         {
             ApplyPlayfieldMarbleCards(state);
             state.VortexHitPending = runCards.Rank("CARD_32") > 0;
-            CheckSplitFrenzy();
+            CheckSplitFrenzy(state.Shot);
         }
 
-        internal void OnNaturalMarbleExit()
+        internal void OnNaturalMarbleExit(V4Shot shot)
         {
-            if (naturalExitChecked) return;
-            naturalExitChecked = true;
+            if (shot.NaturalExitChecked) return;
+            shot.NaturalExitChecked = true;
             if (RollCardChance(runCards.Effect("CARD_27"))) AddAmmo(CardPoints("CARD_27"));
         }
 
@@ -269,13 +256,13 @@ namespace PinballRoguelite
             target.ApplyDamage(CardAmount(overload.id), position - source);
         }
 
-        private void ApplyLightningStorm(Vector2 center)
+        private void ApplyLightningStorm(Vector2 center, V4Shot shot)
         {
             var storm = runCards.Effect("CARD_25");
-            if (storm == null || lightningStorms >= storm.limit ||
-                ++lightningPegContacts < Mathf.Max(1, storm.threshold)) return;
-            lightningPegContacts = 0;
-            lightningStorms++;
+            if (storm == null || shot.LightningStorms >= storm.limit ||
+                ++shot.LightningContacts < Mathf.Max(1, storm.threshold)) return;
+            shot.LightningContacts = 0;
+            shot.LightningStorms++;
             elementFeedback.Ring(center, storm.radius, V4ElementFeedback.Electric);
             foreach (V4Monster target in monsters)
                 if (target != null && !target.IsDefeated &&

@@ -205,12 +205,11 @@ namespace PinballRoguelite.Tests
                     panel.targetTexture = target;
                     try
                     {
-                        host.AddComponent<HomeScreenController>().Setup(panel, wallet, BattleProgression.Load(), _ => false, null, null);
+                        host.AddComponent<HomeScreenController>().Setup(panel, wallet, () => false, null, null);
                         var tree = host.GetComponent<UIDocument>().rootVisualElement;
                         yield return null;
                         yield return null;
-                        Click(tree, "Home_Button_ChapterNext");
-                        string chapter = tree.Q<Label>("HomeChapterName").text;
+                        string chapter = tree.Q<Label>("Home_Text_ChapterTitle").text;
                         var entry = tree.Q<Button>("Home_Button_MonetizationStore");
                         Assert.That(tree.panel.Pick(entry.worldBound.center), Is.SameAs(entry));
                         Click(tree, "Home_Button_MonetizationStore");
@@ -232,7 +231,7 @@ namespace PinballRoguelite.Tests
                         Click(tree, "StoreBack");
                         Assert.That(tree.Q("StoreViewport"), Is.Null);
                         Assert.That(tree.Q("Home_Button_CardShop"), Is.Not.Null);
-                        Assert.That(tree.Q<Label>("HomeChapterName").text, Is.EqualTo(chapter));
+                        Assert.That(tree.Q<Label>("Home_Text_ChapterTitle").text, Is.EqualTo(chapter));
                     }
                     finally
                     {
@@ -287,19 +286,17 @@ namespace PinballRoguelite.Tests
                 var screen = (GameplayScreen)root.CurrentScreen;
                 var ui = screen.GetComponentInChildren<V4BattleUIController>().GetComponent<UIDocument>().rootVisualElement;
                 Assert.That(ui.Q("StoreBattleAd"), Is.Null);
-                Assert.That(typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv)
-                    .Invoke(screen, new object[] { V4PegKind.Explosion }), Is.True);
                 var board = (V4PinballBoard)typeof(GameplayScreen).GetField("v4Board", priv).GetValue(screen);
                 foreach (var monster in board.Monsters) monster.ApplyDamage(10000);
                 yield return new WaitForSecondsRealtime(.45f);
-                Assert.That(ui.Q<Button>("StoreBattleAd"), Is.Not.Null);
+                var ad = screen.GetComponentsInChildren<UnityEngine.UI.Button>().Single(button => button.name == "StoreBattleAd");
                 int before = wallet.Gold;
-                Click(ui, "StoreBattleAd");
-                Assert.That(typeof(GameplayScreen).GetMethod("ChooseV4OpeningCore", priv)
-                    .Invoke(screen, new object[] { V4PegKind.Burn }), Is.False);
+                ad.onClick.Invoke();
+                screen.GetComponentsInChildren<UnityEngine.UI.Button>().Single(button => button.name == "VictoryPrimaryButton").onClick.Invoke();
+                Assert.That(root.CurrentScreen, Is.SameAs(screen));
                 yield return new WaitForSecondsRealtime(.7f);
                 Assert.That(wallet.Gold, Is.EqualTo(before + 7));
-                Assert.That(ui.Q<Button>("StoreBattleAd").enabledInHierarchy, Is.False);
+                Assert.That(ad.interactable, Is.False);
                 var reloaded = Open(path);
                 Assert.That(reloaded.Gold, Is.EqualTo(before + 7));
                 reloaded.Store.UseDeveloperSimulation(StoreResult.Success);
@@ -308,8 +305,7 @@ namespace PinballRoguelite.Tests
                 yield return null;
                 Click(root.CurrentScreen.GetComponent<UIDocument>().rootVisualElement, "Home_Button_Start");
                 yield return null;
-                ui = root.CurrentScreen.GetComponentInChildren<V4BattleUIController>().GetComponent<UIDocument>().rootVisualElement;
-                Assert.That(ui.Q("StoreBattleAd"), Is.Null);
+                Assert.That(root.CurrentScreen.GetComponentsInChildren<UnityEngine.UI.Button>().Any(button => button.name == "StoreBattleAd"), Is.False);
                 Assert.That(reloaded.Gold, Is.EqualTo(before + 7));
             }
             finally

@@ -46,6 +46,8 @@ namespace PinballRoguelite
             public List<string> unlockedCoreTalents;
             public int clearedTalentLevel;
             public List<string> clearedTerritories;
+            public int levelSaveVersion, highestUnlockedLevel;
+            public V4RunCheckpoint legacyCheckpoint;
             public double talentGoldRemainder;
             public V4RunCheckpoint runCheckpoint;
             public List<TalentRank> talents;
@@ -64,6 +66,36 @@ namespace PinballRoguelite
         private Save data;
         public V4CardCatalog Catalog { get; }
         public int Gold => data.gold;
+        public int HighestUnlockedLevel => data.highestUnlockedLevel;
+
+        private void MigrateLevelProgress()
+        {
+            if (data.levelSaveVersion > 1) throw new InvalidDataException("Unsupported level save version.");
+            if (data.levelSaveVersion == 1)
+            {
+                data.highestUnlockedLevel = Math.Max(1, data.highestUnlockedLevel);
+                return;
+            }
+            int highest = 1;
+            int offset = 0;
+            var old = data.runCheckpoint;
+            foreach (var theme in BattleProgression.Chapters)
+            {
+                int length = theme.levels.Length;
+                if (HasClearedTerritory(theme.territoryId)) highest = Math.Max(highest, offset + length + 1);
+                if (old?.territory == theme.territoryId && old.level >= 1 && old.level <= length)
+                {
+                    int cleared = old.pendingCoreReward || old.pendingBossResult ? 1 : 0;
+                    highest = Math.Max(highest, offset + old.level + cleared);
+                }
+                offset += length;
+            }
+            // A legacy local talent high-water mark alone does not identify a territory.
+            data.highestUnlockedLevel = Math.Max(highest, 1 + Math.Clamp(data.clearedTalentLevel, 0, 5));
+            data.levelSaveVersion = 1;
+            data.legacyCheckpoint = old;
+            data.runCheckpoint = null;
+        }
         public PlayerProfile Profile => data.profile;
         private StoreRuntime storeRuntime;
         public StoreRuntime Store => storeRuntime ??= new StoreRuntime(this);
@@ -320,10 +352,19 @@ namespace PinballRoguelite
             CompleteTalentLevelWithCheckpoint(localLevel, levelGold, clearedTerritory, data.runCheckpoint);
 
         internal bool CompleteTalentLevelWithCheckpoint(int localLevel, int levelGold, string clearedTerritory,
-            V4RunCheckpoint checkpoint, int winGold = -1, int experience = 0, int growthGold = -1)
+            V4RunCheckpoint checkpoint, int winGold = -1, int experience = 0, int growthGold = -1, int completedLevel = 0)
         {
             Save next = CopySave();
             next.runCheckpoint = checkpoint;
+            if (completedLevel > 0)
+            {
+                if (completedLevel != HighestUnlockedLevel || completedLevel == int.MaxValue ||
+                    checkpoint == null || data.runCheckpoint == null || !data.runCheckpoint.continuous ||
+                    data.runCheckpoint.storeBattleId != checkpoint.storeBattleId ||
+                    !data.runCheckpoint.awaitingConfirmation || data.runCheckpoint.level != completedLevel) return false;
+                next.highestUnlockedLevel = completedLevel + 1;
+                next.runCheckpoint = null;
+            }
             next.clearedTalentLevel = Math.Max(ClearedTalentLevel, localLevel);
             if (!string.IsNullOrEmpty(clearedTerritory) && !HasClearedTerritory(clearedTerritory))
             {
@@ -350,6 +391,8 @@ namespace PinballRoguelite
 
         private Save CopySave() => new Save
         {
+            levelSaveVersion = data.levelSaveVersion, highestUnlockedLevel = data.highestUnlockedLevel,
+            legacyCheckpoint = data.legacyCheckpoint,
             gold = data.gold,
             profile = data.profile,
             store = data.store,
@@ -373,6 +416,7 @@ namespace PinballRoguelite
                 throw new InvalidDataException("The V4 card collection save is invalid.");
             if (data.skillTreeSaveVersion > AccountGrowth.SaveVersion)
                 throw new InvalidDataException("This account growth save was created by a newer game version.");
+            MigrateLevelProgress();
             NormalizeGrowth(data);
             data.store ??= new StoreSave();
             data.store.cosmetics ??= Array.Empty<string>();

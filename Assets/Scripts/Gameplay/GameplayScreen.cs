@@ -39,7 +39,6 @@ namespace PinballRoguelite
         public event Action RetryRequested;
         public event Action RestartRunRequested;
         private bool v4StartedBattle;
-        internal string ChapterUnlockFeedback { get; private set; }
         private int v4LocalLevel;
         private int runLevelCount;
 
@@ -57,7 +56,7 @@ namespace PinballRoguelite
         /// but it must never be used as a hard input cap.
         /// </summary>
         public bool CanLaunchPlayerMarble => CurrentTurn == CombatTurn.PlayerInput && !launchInProgress && !resultShown && !starRewardOpen
-            && (!useV4FullscreenGameplay || v4Board == null || (!v4ModalPaused && v4Board.IsBoardResolved && v4Board.CanSupplyLaunch && v4Board.LauncherHasMarble && !v4ReloadPending && !v4OutcomeQueued && !v4CardRewardOpen && !HasOfferableV4CardReward));
+            && (!useV4FullscreenGameplay || v4Board == null || (!v4ModalPaused && v4BattleUi?.RapidHeld != true && v4Board.IsBoardResolved && v4Board.CanSupplyLaunch && v4Board.LauncherHasMarble && !v4ReloadPending && !v4OutcomeQueued && !v4CardRewardOpen && !HasOfferableV4CardReward));
 
         private const float FailedLaunchTimeout = 3.8f;
         private const float TriggerRewardUiReadyTimeout = 1f;
@@ -127,6 +126,8 @@ namespace PinballRoguelite
         private bool v4CardPoolExhausted;
         private bool v4ChargeCheckpointDirty;
         private bool v4ModalPaused;
+        private bool v4PauseOpen;
+        private readonly System.Collections.Generic.List<UnityEngine.VFX.VisualEffect> pausedEffects = new();
         private float v4TimeScaleBeforeModal;
         private RunState v4Run;
         private V4CardCollection v4Collection;
@@ -137,6 +138,8 @@ namespace PinballRoguelite
         private bool v4ReloadPending;
         private float v4ReloadElapsed;
         private const float V4ReloadDuration = .24f;
+        private readonly System.Random rapidPower = new System.Random();
+        private float rapidNextShot;
 
         public void Setup(BattleLevel node, GameplayUiView battleUiPrefab, BattleUIV2Controller battleUiV2Prefab, StarTriggerRewardUIController starTriggerRewardUiPrefab,
             CoreSelectionUIController coreSelectionUiPrefab,
@@ -247,15 +250,82 @@ namespace PinballRoguelite
             v4BattleUi = V4BattleUIController.Create(battleUiV2, transform);
             v4BattleUi.ChargeStarted += StartCharging;
             v4BattleUi.ChargeReleased += ReleaseLaunch;
+            v4BattleUi.PauseRequested += OpenPauseMenu;
+            v4BattleUi.ResumeRequested += ContinueFromPause;
+            v4BattleUi.RestartLevelRequested += () => LeavePausedLevel(true);
+            v4BattleUi.ExitLevelRequested += () => LeavePausedLevel(false);
             v4BattleUi.CardRequested += RequestV4CardReward;
             v4BattleUi.CardSelected += ChooseV4Card;
-            bool bossLevel = level != null && level.Type == BattleLevelType.Boss;
-            v4Board = new V4PinballBoard(v4Settings, uiView.ArtCatalog, v4Run?.BattleSeed ?? System.Guid.NewGuid().GetHashCode());
+            try
+            {
+                BuildV4Board(level.Continuous ? level : null);
+            }
+            catch (InvalidBoardLayoutException error) when (level.Continuous)
+            {
+                Debug.LogWarning($"{error.Message} Loading verified V1 fallback.");
+                v4Board.Root.gameObject.SetActive(false);
+                v4Board.Dispose();
+                BuildV4Board(ContinuousLevels.SafeBoard(level));
+            }
+            v4Board.CardChargeChanged += (_, __) => v4ChargeCheckpointDirty = true;
+            // A serialized V4 settings object from an earlier prototype can contain zero even
+            // though the current inspector range starts at one.  Never enter a playable V4
+            // board with an empty *new* inventory: that would disable the only launch control
+            // before the player can take a turn.
+            int startingAmmo = Mathf.Max(1, v4Settings != null ? v4Settings.startingAmmo : V4PinballSettings.DefaultStartingAmmo);
+            if (!effects.HasV4AmmoInventory)
+                effects.SetV4Ammo(startingAmmo);
+            v4Board.AmmoChanged += ammo => { effects.SetV4Ammo(ammo); UpdateV4Input(); };
+            v4Board.SetInventory(effects.V4Ammo, effects.Coins);
+            v4ReloadPending = v4Board.CanSupplyLaunch && v4Board.IsRecycleVortexTransitioning;
+            v4ReloadElapsed = V4ReloadDuration;
+            ConfigurePlayfieldCamera();
+            v4BattleUi.SetGold(v4Board.Gold);
+            v4BattleUi.SetCardCharge(v4Board.CardCharge, v4Board.CardChargeRequired, v4Settings.inactiveCardOpacity);
+            uiView.SetBoardHint(GameText.Tr("V4：有限弹药已装填。短按低力度，长按蓄力；碰撞怪物直接造成伤害。"));
+            if (v4Run != null)
+            {
+                if (level.Continuous)
+                {
+                    v4StartedBattle = v4Collection.RunCheckpoint?.startedBattle == true;
+                    if (v4Run.AwaitingConfirmation)
+                    {
+                        resultShown = true;
+                        CurrentTurn = CombatTurn.Result;
+                        ContinueV4SettledVictory();
+                    }
+                    else TryOpenV4CardReward();
+                }
+                else if (v4Board.CoreRestoreFailed || !v4Run.V4OpeningCore.HasValue)
+                {
+                    ShowV4CoreChoice();
+                    if (v4Board.CoreRestoreFailed)
+                        v4OpeningChoice.ShowError("已有核心柱的槽位无法恢复，请检查槽位配置。", AbandonV4CoreChoice);
+                }
+                else if (v4Run.PreparationPending)
+                    ShowV4Preparation();
+                else if (v4Run.V4CoreRewardPending || v4Run.V4BossResultPending)
+                {
+                    resultShown = true;
+                    CurrentTurn = CombatTurn.Result;
+                    ContinueV4SettledVictory();
+                }
+                else if (v4Board.HasPendingCardReward)
+                    TryOpenV4CardReward();
+            }
+            UpdateV4Input();
+        }
+
+        private void BuildV4Board(BattleLevel generated)
+        {
+            bool bossLevel = (generated ?? level).Type == BattleLevelType.Boss;
+            v4Board = new V4PinballBoard(v4Settings, uiView.ArtCatalog, v4Run?.BattleSeed ?? System.Guid.NewGuid().GetHashCode(), generated);
             v4Board.AttachRunCards(v4Run?.V4Cards);
             v4Board.ApplyPermanentTalents(v4Collection);
             v4Board.GoldRewards = v4Run?.Progression.goldRewards;
             v4Board.EliteEncounter = level?.Type == BattleLevelType.Elite;
-            v4Board.ChapterEncounter = level?.Encounter;
+            v4Board.ChapterEncounter = generated?.Encounter ?? level?.Encounter;
+            v4Board.RestartWithInitialPegs = level.Continuous && v4Collection?.RunCheckpoint?.startedBattle == false;
             v4Board.IsGoldClaimed = source => v4Run?.HasBattleGoldClaim(source, v4Collection) == true;
             v4Board.TryCreditGold = (source, amount, lucky, kind) => v4Run != null
                 ? v4Run.TryRecordBattleGold(level, v4Collection, source, amount, lucky, kind)
@@ -280,45 +350,7 @@ namespace PinballRoguelite
             if (bossLevel) Debug.Log($"[V4CardBattle] enteringBoss cardsEarned={v4CardsClaimedOnEntry}", this);
 #endif
             v4Board.Build(uiView.PlayfieldPhysicsRoot, bossLevel, v4LocalLevel, v4Run?.Progression?.territoryDifficulty ?? 1,
-                v4Run?.V4CoreInstallations);
-            v4Board.CardChargeChanged += (_, __) => v4ChargeCheckpointDirty = true;
-            if (v4Run?.Progression != null) v4BattleUi.SetLevelProgress(v4Run.Progression.levels, v4LocalLevel);
-            // A serialized V4 settings object from an earlier prototype can contain zero even
-            // though the current inspector range starts at one.  Never enter a playable V4
-            // board with an empty *new* inventory: that would disable the only launch control
-            // before the player can take a turn.
-            int startingAmmo = Mathf.Max(1, v4Settings != null ? v4Settings.startingAmmo : V4PinballSettings.DefaultStartingAmmo);
-            if (!effects.HasV4AmmoInventory)
-                effects.SetV4Ammo(startingAmmo);
-            v4Board.AmmoChanged += ammo => { effects.SetV4Ammo(ammo); UpdateV4Input(); };
-            v4Board.SetInventory(effects.V4Ammo, effects.Coins);
-            v4ReloadPending = v4Board.CanSupplyLaunch && v4Board.IsRecycleVortexTransitioning;
-            v4ReloadElapsed = V4ReloadDuration;
-            ConfigurePlayfieldCamera();
-            v4BattleUi.SetGold(v4Board.Gold);
-            v4BattleUi.SetCardCharge(v4Board.CardCharge, v4Board.CardChargeRequired, v4Settings.inactiveCardOpacity);
-            uiView.SetBoardHint(GameText.Tr("V4：有限弹药已装填。短按低力度，长按蓄力；碰撞怪物直接造成伤害。"));
-            if (v4Run != null)
-            {
-                if (v4Board.CoreRestoreFailed || !v4Run.V4OpeningCore.HasValue)
-                {
-                    ShowV4CoreChoice();
-                    if (v4Board.CoreRestoreFailed)
-                        v4OpeningChoice.ShowError("已有核心柱的槽位无法恢复，请检查槽位配置。", AbandonV4CoreChoice);
-                }
-                else if (v4Run.PreparationPending)
-                    ShowV4Preparation();
-                else if (v4Run.V4CoreRewardPending || v4Run.V4BossResultPending)
-                {
-                    resultShown = true;
-                    CurrentTurn = CombatTurn.Result;
-                    v4BattleUi.SetLevelProgress(v4Run.Progression.levels, v4LocalLevel + 1);
-                    ContinueV4SettledVictory();
-                }
-                else if (v4Board.HasPendingCardReward)
-                    TryOpenV4CardReward();
-            }
-            UpdateV4Input();
+                level.Continuous ? null : v4Run?.V4CoreInstallations);
         }
 
         private void ConfigureDefenseVolleyPrototype()
@@ -476,6 +508,7 @@ namespace PinballRoguelite
         private void UpdateV4Gameplay()
         {
             if (v4Board == null) return;
+            if (v4PauseOpen) return;
             FlushV4CardCheckpoint();
             if (v4ModalPaused)
             {
@@ -510,6 +543,7 @@ namespace PinballRoguelite
                     UpdateV4Input();
                 }
             }
+            if (v4BattleUi.RapidHeld) UpdateRapidFire();
             HandleV4LaunchPointerFallback();
             if (isCharging)
             {
@@ -543,6 +577,34 @@ namespace PinballRoguelite
             }
         }
 
+        private bool CanHoldRapidFire => level?.Continuous == true && !isCharging && !v4ModalPaused &&
+            !resultShown && !v4OutcomeQueued && !v4CardRewardOpen && v4Board.CanSupplyLaunch &&
+            !v4Board.AllMonstersDefeated && !(v4Board.IsBoardResolved && HasOfferableV4CardReward);
+
+        private void UpdateRapidFire()
+        {
+            if (!CanHoldRapidFire)
+            {
+                v4BattleUi.SetRapidEnabled(false);
+                return;
+            }
+            if (v4ReloadPending || Time.time - v4BattleUi.RapidPressedAt < Mathf.Max(.05f, v4Settings.rapidHoldSeconds) ||
+                !v4Board.CanRapidLaunch) return;
+
+            // While a shot is still in play, reload only after its marble has passed the gate.
+            if (!v4Board.LauncherHasMarble)
+            {
+                v4ReloadPending = true;
+                v4ReloadElapsed = 0f;
+                v4Board.SetLauncherTravel(0f);
+                v4Board.SetReloadProgress(0f);
+                UpdateV4Input();
+                return;
+            }
+            if (Time.time >= rapidNextShot)
+                LaunchV4((float)rapidPower.NextDouble(), true);
+        }
+
         private void UpdateV4Input()
         {
             if (v4BattleUi == null || v4Board == null) return;
@@ -558,6 +620,8 @@ namespace PinballRoguelite
                 v4Board.SetLauncherLoaded(v4Board.CanSupplyLaunch);
                 if (!isCharging && v4Board.CanSupplyLaunch) v4Board.SetReloadProgress(1f);
             }
+            v4BattleUi.SetRapidEnabled(CanHoldRapidFire);
+            v4BattleUi.SetPauseAvailable(CanPauseLevel);
             v4BattleUi.SetAmmo(v4Board.Ammo, v4Board.LauncherHasMarble);
             v4BattleUi.SetInputLocked(locked || v4ReloadPending || v4ModalPaused, v4Board.CanSupplyLaunch ? 1 : 0);
         }
@@ -668,34 +732,43 @@ namespace PinballRoguelite
                 Debug.LogWarning("[V4Launch] Launch blocked: board or player-input state is unavailable.", this);
                 return;
             }
-            float normalizedCharge = Mathf.Clamp01(charge / 100f);
+            LaunchV4(Mathf.Clamp01(charge / 100f), false);
+        }
+
+        private void LaunchV4(float normalizedCharge, bool rapid)
+        {
             Debug.Log($"[V4Launch] Releasing charge {normalizedCharge:P0}; ammo before launch {v4Board.Ammo}.", this);
             CurrentTurn = CombatTurn.PlayerLaunch;
             launchInProgress = true;
-            if (!v4Board.TryLaunchCharged(selectedKind, normalizedCharge, out _))
+            if (!v4Board.TryLaunchCharged(selectedKind, normalizedCharge, out _, rapid))
             {
                 Debug.LogWarning("[V4Launch] Spawn failed; restoring player input.", this);
-                launchInProgress = false;
-                CurrentTurn = CombatTurn.PlayerInput;
+                v4BattleUi.CancelRapidFire();
+                launchInProgress = !v4Board.IsBoardResolved;
+                CurrentTurn = launchInProgress ? CombatTurn.PlayerLaunch : CombatTurn.PlayerInput;
                 UpdateV4Input();
                 return;
             }
+            rapidNextShot = Time.time + Mathf.Max(V4ReloadDuration, v4Settings.rapidIntervalSeconds);
             v4StartedBattle = true;
+            if (level?.Continuous == true) v4Run?.MarkShotStarted();
             ActiveMarbleCount = v4Board.UnresolvedMarbleCount;
             Debug.Log($"[V4Launch] Marble spawned; active={ActiveMarbleCount}, ammo remaining={v4Board.Ammo}.", this);
-            uiView.SetBoardHint(GameText.Format("V4 发射：{0}% 蓄力，弹药剩余 {1}", Mathf.RoundToInt(charge), v4Board.Ammo));
+            uiView.SetBoardHint(GameText.Format("V4 发射：{0}% 蓄力，弹药剩余 {1}", Mathf.RoundToInt(normalizedCharge * 100f), v4Board.Ammo));
             UpdateV4Input();
         }
 
         private void EvaluateV4Outcome()
         {
-            if (v4Board == null || resultShown || v4OutcomeQueued) return;
+            if (!isActiveAndEnabled || v4Board == null || resultShown || v4OutcomeQueued) return;
             ActiveMarbleCount = v4Board.UnresolvedMarbleCount;
             if (v4ModalPaused || !v4Board.IsBoardResolved) return;
             v4Board.ResolveChapterShot();
             if (v4Board.AllMonstersDefeated)
             {
                 v4OutcomeQueued = true;
+                v4BattleUi.SetRapidEnabled(false);
+                v4BattleUi.SetPauseAvailable(false);
                 StartCoroutine(CompleteV4VictoryAfterSettlement());
                 return;
             }
@@ -703,6 +776,8 @@ namespace PinballRoguelite
                 (!v4Board.HasPendingCardReward || v4CardPoolExhausted || v4Collection == null || v4Run == null))
             {
                 v4OutcomeQueued = true;
+                v4BattleUi.SetRapidEnabled(false);
+                v4BattleUi.SetPauseAvailable(false);
                 StartCoroutine(CompleteV4DefeatAfterSettlement());
                 return;
             }
@@ -712,10 +787,13 @@ namespace PinballRoguelite
                 v4Board.RelocateRecycleVortex();
                 launchInProgress = false;
                 CurrentTurn = CombatTurn.PlayerInput;
+                if (!v4Board.LauncherHasMarble && v4Board.CanSupplyLaunch)
+                {
+                    v4ReloadElapsed = 0f;
+                    v4Board.SetLauncherTravel(0f);
+                    v4Board.SetReloadProgress(0f);
+                }
                 v4ReloadPending = true;
-                v4ReloadElapsed = 0f;
-                v4Board.SetLauncherTravel(0f);
-                v4Board.SetReloadProgress(0f);
                 UpdateV4Input();
             }
         }
@@ -726,6 +804,7 @@ namespace PinballRoguelite
             if (v4Board == null || !v4Board.AllMonstersDefeated || !v4Board.IsBoardResolved)
             {
                 v4OutcomeQueued = false;
+                UpdateV4Input();
                 yield break;
             }
             if (!v4Board.FlushBattleGold())
@@ -735,10 +814,8 @@ namespace PinballRoguelite
                 yield break;
             }
             bool finalLevel = v4LocalLevel == runLevelCount;
-            bool firstChapterClear = finalLevel && v4Run?.Progression != null && v4Collection != null &&
-                !v4Collection.HasClearedTerritory(v4Run.Progression.territoryId);
-            bool saved = v4Run?.OpenV4Victory(level, v4Collection) ??
-                (v4Collection?.CompleteTalentLevel(v4LocalLevel, 0) != false);
+            bool saved = level.Continuous ? v4Run.PrepareLevelVictory(level, v4Collection) :
+                v4Run?.OpenV4Victory(level, v4Collection) ?? (v4Collection?.CompleteTalentLevel(v4LocalLevel, 0) != false);
             if (!saved)
             {
                 v4OutcomeQueued = false;
@@ -746,12 +823,10 @@ namespace PinballRoguelite
                 yield break;
             }
 
-            if (firstChapterClear) ChapterUnlockFeedback = v4Run.Progression.FirstClearFeedback();
             resultShown = true;
             CurrentTurn = CombatTurn.Result;
             v4Board.SetInventory(v4Board.Ammo, effects.Coins);
             v4BattleUi?.SetInputLocked(true, v4Board.Ammo);
-            if (v4Run?.Progression != null) v4BattleUi.SetLevelProgress(v4Run.Progression.levels, v4LocalLevel + 1);
             if (v4Run != null) ContinueV4SettledVictory();
             else if (finalLevel) ShowV4EndResult(true);
             else LevelWon?.Invoke();
@@ -760,6 +835,12 @@ namespace PinballRoguelite
         private void ContinueV4SettledVictory()
         {
             if (TryOpenV4CardReward()) return;
+            if (level.Continuous)
+            {
+                ResumeV4FromModal();
+                ShowV4EndResult(true);
+                return;
+            }
             if (!v4Run.V4BossResultPending)
             {
                 ShowV4CoreChoice();
@@ -783,6 +864,7 @@ namespace PinballRoguelite
             if (v4Board == null || !v4Board.IsBoardResolved || v4Board.AllMonstersDefeated || v4Board.CanSupplyLaunch)
             {
                 v4OutcomeQueued = false;
+                UpdateV4Input();
                 yield break;
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -811,6 +893,28 @@ namespace PinballRoguelite
             GameSettings.Current?.PlayImportantFeedback();
             v4BattleUi.gameObject.SetActive(false);
             uiView.SetLegacyPresentationVisible(true);
+            if (level.Continuous)
+            {
+                bool submitted = false;
+                void Confirm()
+                {
+                    if (submitted || !isActiveAndEnabled || v4Collection.Store.WatchingAd) return;
+                    submitted = true;
+                    if (!won) RestartRunRequested?.Invoke();
+                    else if (v4Run.ConfirmLevelVictory(level, v4Collection)) LevelWon?.Invoke();
+                    else
+                    {
+                        submitted = false;
+                        uiView.ShowSettlementFeedback(GameText.IsEnglish ? "Save failed. Please retry." : "结算未保存，请重试。");
+                    }
+                }
+                var gold = v4Run.BattleGold;
+                int balance = (int)System.Math.Min(int.MaxValue, (long)v4Collection.Gold + (won ? gold.settlement + gold.talent : 0));
+                uiView.ShowResult(won, false, v4Board.Ammo, 0, Confirm, null, Confirm, v4: true,
+                    goldSummary: gold.Summary(won, balance), levelId: level.LevelId);
+                if (won) OfferVictoryAd(uiView.AddVictoryAd);
+                return;
+            }
             uiView.ShowResult(won, won, v4Board.Ammo, 0,
                 null, null, () => { if (v4Collection?.Store.WatchingAd != true) RestartRunRequested?.Invoke(); }, v4: true,
                 goldSummary: v4Run?.BattleGold.Summary(won, v4Collection?.Gold ?? effects.Coins));
@@ -845,7 +949,7 @@ namespace PinballRoguelite
             var store = v4Collection?.Store;
             if (store == null || v4Run == null || !resultShown || !v4Board.IsBoardResolved) return;
             string battleId = v4Run.StoreBattleId;
-            int fixedGold = v4Run.Progression.goldRewards?.ForResult(level.Number, true) ?? 0;
+            int fixedGold = v4Run.Progression.goldRewards?.ForResult(level.RewardTier, true) ?? 0;
             if (!store.CanWatchBattle(battleId, fixedGold)) return;
             int bonus = store.BattleBonus(fixedGold);
             add(StoreScreenController.L($"观看领取 +{bonus} 金币", $"Watch for +{bonus} gold"),
@@ -904,12 +1008,69 @@ namespace PinballRoguelite
             return true;
         }
 
+        private bool CanPauseLevel => isActiveAndEnabled && level?.Continuous == true &&
+            v4Run?.ActiveLevel == level && v4Board != null && !v4ModalPaused && !resultShown &&
+            !v4OutcomeQueued && !v4CardRewardOpen && !v4Run.AwaitingConfirmation &&
+            !(v4Board.IsBoardResolved && (v4Board.AllMonstersDefeated || !v4Board.CanSupplyLaunch || HasOfferableV4CardReward));
+
+        private void OpenPauseMenu()
+        {
+            if (!CanPauseLevel) return;
+            v4PauseOpen = true;
+            PauseV4ForModal();
+            // Cancel only an uncommitted press. A release behind the modal must never fire.
+            if (isCharging)
+            {
+                isCharging = false;
+                chargeValue = 0;
+                v4BattleUi.SetLaunchCharge(false);
+                v4Board.SetLauncherTravel(0f);
+            }
+            v4BattleUi.SetInputLocked(true, 0);
+            v4BattleUi.SetPauseAvailable(false);
+            v4BattleUi.SetPauseVisible(true);
+        }
+
+        private void ContinueFromPause()
+        {
+            if (!v4PauseOpen || !isActiveAndEnabled) return;
+            v4PauseOpen = false;
+            v4BattleUi.SetPauseVisible(false);
+            ResumeV4FromModal();
+            UpdateV4Input();
+        }
+
+        private void LeavePausedLevel(bool restart)
+        {
+            if (!v4PauseOpen || !isActiveAndEnabled) return;
+            Action navigate = restart ? RetryRequested : RestartRunRequested;
+            if (navigate == null || !v4Board.FlushBattleGold() || !v4Run.ResetLevelCheckpoint(level, v4Collection))
+            {
+                v4BattleUi.ShowPauseSaveError();
+                return;
+            }
+            v4ChargeCheckpointDirty = false;
+            v4PauseOpen = false;
+            // Detach the old board before the next attempt shares the run's card state.
+            v4Board.Dispose();
+            ResumeV4FromModal();
+            navigate();
+        }
+
         private void PauseV4ForModal()
         {
             if (v4ModalPaused) return;
+            v4BattleUi.SetRapidEnabled(false);
             v4TimeScaleBeforeModal = Time.timeScale;
             v4ModalPaused = true;
             Time.timeScale = 0f;
+            if (v4Board?.Root == null) return;
+            foreach (var effect in v4Board.Root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>())
+            {
+                if (effect.pause) continue;
+                pausedEffects.Add(effect);
+                effect.pause = true;
+            }
         }
 
         private void ResumeV4FromModal()
@@ -917,6 +1078,9 @@ namespace PinballRoguelite
             if (!v4ModalPaused) return;
             v4ModalPaused = false;
             Time.timeScale = v4TimeScaleBeforeModal;
+            foreach (var effect in pausedEffects)
+                if (effect != null) effect.pause = false;
+            pausedEffects.Clear();
         }
 
         private void RequestV4CardReward()
@@ -1949,14 +2113,24 @@ namespace PinballRoguelite
                 RestorePlayerTurn();
         }
 
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) v4BattleUi?.CancelRapidFire();
+        }
+
         private void OnApplicationPause(bool paused)
         {
-            if (paused) FlushV4CardCheckpoint();
+            if (paused)
+            {
+                v4BattleUi?.CancelRapidFire();
+                FlushV4CardCheckpoint();
+            }
         }
 
         private void OnDisable()
         {
             FlushV4CardCheckpoint();
+            v4PauseOpen = false;
             ResumeV4FromModal();
         }
 

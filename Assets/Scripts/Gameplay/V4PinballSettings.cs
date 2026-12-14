@@ -110,8 +110,14 @@ namespace PinballRoguelite
 
         [Header("Ammo")]
         [Min(1)] public int startingAmmo = DefaultStartingAmmo;
+        [Range(0, 100), Tooltip("Chance (%) to restore one ammo per marble that finishes sinking into the bottom exit.")]
+        public int drainAmmoReturnPercent = 10;
         [Tooltip("Maximum active marbles, including slots reserved for split children.")]
         [Min(1)] public int maximumActiveMarbles = 40;
+
+        [Header("Hold for rapid fire")]
+        [Min(.05f)] public float rapidHoldSeconds = .22f;
+        [Min(.24f)] public float rapidIntervalSeconds = .48f;
 
         [Header("V4 charge launch")]
         [Tooltip("Upward launch speed in world units per second by charge fraction.")]

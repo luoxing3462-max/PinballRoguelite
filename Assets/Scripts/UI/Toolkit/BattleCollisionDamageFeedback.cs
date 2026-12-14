@@ -39,6 +39,8 @@ namespace PinballRoguelite
             ShowText(damage.ToString(), boardArtworkPosition, color);
         }
 
+        private float Clock => compact ? Time.time : Time.unscaledTime;
+
         public void ShowText(string text, Vector2 boardArtworkPosition, Color color)
         {
             if (layer == null || string.IsNullOrEmpty(text)) return;
@@ -47,7 +49,7 @@ namespace PinballRoguelite
             popup.Label.text = text;
             popup.Label.style.color = color;
             popup.Anchor = GetCenteredAnchor(boardArtworkPosition);
-            popup.StartedAt = Time.unscaledTime;
+            popup.StartedAt = Clock;
             popup.Label.style.display = DisplayStyle.Flex;
             popup.Label.style.opacity = 1f;
             popup.Label.style.scale = new Scale(new Vector3(.7f, .7f, 1f));
@@ -95,7 +97,7 @@ namespace PinballRoguelite
         {
             if (!popup.InUse) return;
 
-            float progress = Mathf.Clamp01((Time.unscaledTime - popup.StartedAt) / (compact ? .32f : LifetimeSeconds));
+            float progress = Mathf.Clamp01((Clock - popup.StartedAt) / (compact ? .32f : LifetimeSeconds));
             float scale = EvaluateScale(progress);
             float shakeAngle = compact ? 0f : EvaluateShakeAngle(progress);
             float opacity = 1f - SmoothStep(.75f, 1f, progress);
