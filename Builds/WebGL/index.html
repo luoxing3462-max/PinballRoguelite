@@ -52,12 +52,13 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/e0dea3f77820fb401cf87d9efb72e164.loader.js";
+      var loaderUrl = buildUrl + "/7430881afbbb95bbc5e9f0dc5f395410.loader.js";
       var config = {
+        cacheControl: (url) => /\/[a-f0-9]{32}\.(data|wasm|framework\.js)\.unityweb$/.test(url) ? "immutable" : "must-revalidate",
         arguments: [],
-        dataUrl: buildUrl + "/259903c991b8b305c714f34b1f13f77f.data",
-        frameworkUrl: buildUrl + "/944d72b659d827772c7b9f24b0122615.framework.js",
-        codeUrl: buildUrl + "/86521c9b3dc9ffe898f410bf5273fbda.wasm",
+        dataUrl: buildUrl + "/deb25fc5a758963d079645580182e0a2.data.unityweb",
+        frameworkUrl: buildUrl + "/9881b9dd32987d717e711c205be3421b.framework.js.unityweb",
+        codeUrl: buildUrl + "/52a1e1988f73963d6325ac98ef320fa1.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Demo",
         productName: "PinballRoguelite",
