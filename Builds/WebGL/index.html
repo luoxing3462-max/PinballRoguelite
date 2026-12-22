@@ -19,7 +19,7 @@ b{color:#9dffff;text-shadow:0 3px 0 #069bd5,0 6px 0 #123e98,0 9px 12px #122451}
 #fill:after{position:absolute;content:"★";color:#fff9a3;right:-13px;bottom:14px;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:radial-gradient(circle at 25% 18%,white 3%,#36f1ff 24%,#009dff 54%,#084cca 80%);box-shadow:0 2px 0 #152060,0 0 0 2px #fff;animation:hop .42s ease-out alternate infinite}
 @keyframes hop{to{transform:translateY(-22px) rotate(40deg)}}
 p{font-size:16px;text-shadow:0 1px 2px #111c3f;text-align:center;max-width:86%}
-</style></head>
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiNkNTI2MjUiLz48cGF0aCBkPSJNMzIgNiA0MCAyMyA1OSAyNiA0NSAzOSA0OCA1NyAzMiA0OCAxNiA1NyAxOSAzOSA1IDI2IDI0IDIzWiIgZmlsbD0iI2ZmZGIzNSIvPjwvc3ZnPg=="></head>
 <body><main>
 <canvas id="game" width="560" height="900" tabindex="0" aria-label="弹珠球球"></canvas>
 <section id="boot"><h1>弹珠<b>球球</b></h1><div class="track"><div id="fill"></div></div><p id="status" role="status">正在准备弹珠…</p></section>
@@ -31,7 +31,7 @@ function fail(message){console.error(message);statusText.textContent="游戏加�
 loader.src="Build/edf478d93c2a6ee6383561738859b674.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/b5eaaa582efebb868c1efa98669d1927.data.unityweb",
+dataUrl:"Build/556333bc74467fa0472bf4e24970d7df.data.unityweb",
 frameworkUrl:"Build/b3e875a016d27fd6aed236ca73640ac4.framework.js.unityweb",
 codeUrl:"Build/ffd093ca6999bbd626890fec1b1a694e.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
