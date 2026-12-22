@@ -3,47 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#191139">
+<meta name="theme-color" content="#66c5fb">
 <title>弹珠球球</title>
 <meta name="description" content="和小熊一起挑战 20 关！蓄力发射，左右回击，收集闪亮的星星。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23d52625'/%3E%3Cpath d='M32 6 40 23 59 26 45 39 48 57 32 48 16 57 19 39 5 26 24 23Z' fill='%23ffdb35'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="Opening/Meadow.webp">
+<link rel="preload" as="image" href="Opening/Cub.webp">
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 33%,#503362,#1b153c 60%,#0c0920);font-family:system-ui,sans-serif}
-main{height:100vh;height:100dvh;width:100%;position:relative;background:#21143c}
-canvas,section{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
-section{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 40%,#2b82ca,#193f91 53%,#141747);color:#fff;transition:opacity .35s}
-h1{font-size:clamp(34px,9vmin,68px);letter-spacing:.04em;color:#fff5ad;text-shadow:0 3px 0 #e99513,0 6px 0 #813515,0 9px 12px #122451;margin:0 0 1em}
-b{color:#9dffff;text-shadow:0 3px 0 #069bd5,0 6px 0 #123e98,0 9px 12px #122451}
-.track{border:3px solid #ffda75;border-radius:24px;width:68%;height:20px;padding:2px;background:#10204e;box-shadow:0 3px 0 #6e3815}
-#fill{height:100%;width:0;background:linear-gradient(#ccff5f,#61c810);border-radius:20px;position:relative}
-#fill:after{position:absolute;content:"★";color:#fff9a3;right:-13px;bottom:14px;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:radial-gradient(circle at 25% 18%,white 3%,#36f1ff 24%,#009dff 54%,#084cca 80%);box-shadow:0 2px 0 #152060,0 0 0 2px #fff;animation:hop .42s ease-out alternate infinite}
-@keyframes hop{to{transform:translateY(-22px) rotate(40deg)}}
-p{font-size:16px;text-shadow:0 1px 2px #111c3f;text-align:center;max-width:86%}
-</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiNkNTI2MjUiLz48cGF0aCBkPSJNMzIgNiA0MCAyMyA1OSAyNiA0NSAzOSA0OCA1NyAzMiA0OCAxNiA1NyAxOSAzOSA1IDI2IDI0IDIzWiIgZmlsbD0iI2ZmZGIzNSIvPjwvc3ZnPg=="></head>
+body{margin:0;overflow:hidden;font-family:system-ui,sans-serif}
+main{height:100vh;height:100dvh;position:relative;background:#21143c}
+canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#boot{position:absolute;inset:0;overflow:hidden;background:#85cdf7;transition:opacity .22s}
+#boot::before,.village{background:#85cdf7 url("Opening/Meadow.webp") center/cover no-repeat}
+#boot::before{content:"";position:absolute;inset:-40px;filter:blur(22px) brightness(.72)}
+.village{position:relative;margin:auto;height:100%;max-width:68vh;max-width:68dvh;box-shadow:0 0 32px #442e3938;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+svg{display:block;width:100%;height:100%}
+#wave{transform-origin:277px 927px;animation:wave .8s ease-in-out infinite alternate}
+#ball{animation:bob 1.2s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes bob{to{transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){#wave,#ball{animation:none}}
+#status{fill:#fff8e0;stroke:#63290e;stroke-width:7;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 2px #461b0bd0);text-anchor:middle;font-size:70px;font-weight:900}
+#failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
+</style></head>
 <body><main>
 <canvas id="game" width="560" height="900" tabindex="0" aria-label="弹珠球球"></canvas>
-<section id="boot"><h1>弹珠<b>球球</b></h1><div class="track"><div id="fill"></div></div><p id="status" role="status">正在准备弹珠…</p></section>
+<section id="boot" aria-label="弹珠球球加载中">
+<div class="village">
+<svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
+  <image href="Opening/Logo.webp" x="38" y="70" width="865" height="313"/>
+  <image href="Opening/Glow.webp" x="115" y="1240" width="730" height="161"/>
+  <image href="Opening/Cub.webp" x="-10" y="390" width="960" height="960"/>
+  <image id="wave" href="Opening/Wave.webp" x="94" y="744" width="244" height="265"/>
+  <g id="ball">
+    <image href="Opening/StarBall.webp" x="600" y="708" width="244" height="206"/>
+    <image href="Opening/Rays.webp" x="710" y="633" width="146" height="86"/>
+  </g>
+  <g id="meter" transform="translate(56 1498)">
+    <image href="Opening/Track.webp" width="824" height="98"/>
+    <clipPath id="progressClip"><rect id="fill" x="21" y="18" width="0" height="53"/></clipPath>
+    <image href="Opening/Stripe.webp" x="21" y="18" width="782" height="53" clip-path="url(#progressClip)"/>
+    <image id="star" href="Opening/Cursor.webp" x="-20" y="3" width="82" height="82"/>
+    <text id="status" x="414" y="-32" role="status">加载中 0%</text>
+  </g>
+</svg>
+<div id="failure" role="alert" hidden>游戏加载失败，请检查网络并使用支持 WebGL 2 的浏览器刷新重试。</div>
+</div></section>
 </main>
 <script>
-const canvas=document.getElementById("game"),boot=document.getElementById("boot"),statusText=document.getElementById("status");
+const canvas=document.getElementById("game"), boot=document.getElementById("boot");
+const fill=document.getElementById("fill"), star=document.getElementById("star"), statusText=document.getElementById("status");
+let percent=0, playerReady=false, sceneReady=false;
+function advance(value){
+  const next=Math.floor(value);
+  if(next<=percent)return;
+  percent=next;
+  fill.setAttribute("width",782*percent/100);
+  star.setAttribute("x",782*percent/100-20);
+  statusText.textContent=(percent===100?"加载完成 ":"加载中 ")+percent+"%";
+}
+function reveal(){
+  if(!playerReady || !sceneReady)return;
+  delete canvas.reefBootProgress;
+  advance(100);
+  // Allow the first lobby frame to reach the canvas before fading the shared overlay.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    boot.style.opacity=0;
+    setTimeout(()=>{boot.remove(); canvas.focus();},240);
+  }));
+}
+canvas.reefBootProgress=ready=>{
+  advance(95+Math.min(1,ready)*4);
+  sceneReady=ready>=1;
+  reveal();
+};
 const loader=document.createElement("script");
-function fail(message){console.error(message);statusText.textContent="游戏加载失败，请使用支持 WebGL 2 的浏览器刷新重试。";}
-loader.src="Build/edf478d93c2a6ee6383561738859b674.loader.js";
+function fail(message){
+  console.error(message);
+  document.getElementById("meter").style.display="none";
+  document.getElementById("failure").hidden=false;
+}
+loader.src="Build/210e8d1ab0f665e0c3110274152a2db9.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/556333bc74467fa0472bf4e24970d7df.data.unityweb",
-frameworkUrl:"Build/b3e875a016d27fd6aed236ca73640ac4.framework.js.unityweb",
-codeUrl:"Build/ffd093ca6999bbd626890fec1b1a694e.wasm.unityweb",
+dataUrl:"Build/4ee6efa248e18affe1066b73f7633cb7.data.unityweb",
+frameworkUrl:"Build/e352a1cd49dc4b0b8bb9197cb27cf707.framework.js.unityweb",
+codeUrl:"Build/6800fbf781e96b1e0fdd1627d8c7ac83.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
 productVersion:"1.0",
 devicePixelRatio:Math.min(2, window.devicePixelRatio || 1),
 autoSyncPersistentDataPath:true
-},progress=>{
- const percent=Math.round(progress*100);
- document.getElementById("fill").style.width=percent+"%";
- statusText.textContent="正在加载 "+percent+"%";
-}).then(()=>{boot.style.opacity=0;boot.style.pointerEvents="none";setTimeout(()=>boot.remove(),400);canvas.focus();}).catch(fail);
+},progress=>advance(progress*95)).then(()=>{playerReady=true;reveal();}).catch(fail);
 document.body.appendChild(loader);
 </script></body></html>
