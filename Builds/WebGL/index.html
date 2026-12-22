@@ -1,134 +1,49 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | PinballRoguelite</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-  </head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <canvas id="unity-canvas" width=780 height=1688 tabindex="-1"></canvas>
-      <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
-        <div id="unity-progress-bar-empty">
-          <div id="unity-progress-bar-full"></div>
-        </div>
-      </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">PinballRoguelite</div>
-      </div>
-    </div>
-    <script>
-      var canvas = document.querySelector("#unity-canvas");
-
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
-      }
-
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/7430881afbbb95bbc5e9f0dc5f395410.loader.js";
-      var config = {
-        cacheControl: (url) => /\/[a-f0-9]{32}\.(data|wasm|framework\.js)\.unityweb$/.test(url) ? "immutable" : "must-revalidate",
-        arguments: [],
-        dataUrl: buildUrl + "/deb25fc5a758963d079645580182e0a2.data.unityweb",
-        frameworkUrl: buildUrl + "/9881b9dd32987d717e711c205be3421b.framework.js.unityweb",
-        codeUrl: buildUrl + "/52a1e1988f73963d6325ac98ef320fa1.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "Demo",
-        productName: "PinballRoguelite",
-        productVersion: "1.0",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
-      };
-
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
-      } else {
-        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "780px";
-        canvas.style.height = "1688px";
-      }
-
-      document.querySelector("#unity-loading-bar").style.display = "block";
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
-
-      document.body.appendChild(script);
-
-    </script>
-  </body>
-</html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#191139">
+<title>弹珠球球</title>
+<meta name="description" content="和小熊一起挑战 20 关！蓄力发射，左右回击，收集闪亮的星星。">
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 33%,#503362,#1b153c 60%,#0c0920);font-family:system-ui,sans-serif}
+main{height:100vh;height:100dvh;width:100%;position:relative;background:#21143c}
+canvas,section{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
+section{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 40%,#2b82ca,#193f91 53%,#141747);color:#fff;transition:opacity .35s}
+h1{font-size:clamp(34px,9vmin,68px);letter-spacing:.04em;color:#fff5ad;text-shadow:0 3px 0 #e99513,0 6px 0 #813515,0 9px 12px #122451;margin:0 0 1em}
+b{color:#9dffff;text-shadow:0 3px 0 #069bd5,0 6px 0 #123e98,0 9px 12px #122451}
+.track{border:3px solid #ffda75;border-radius:24px;width:68%;height:20px;padding:2px;background:#10204e;box-shadow:0 3px 0 #6e3815}
+#fill{height:100%;width:0;background:linear-gradient(#ccff5f,#61c810);border-radius:20px;position:relative}
+#fill:after{position:absolute;content:"★";color:#fff9a3;right:-13px;bottom:14px;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:radial-gradient(circle at 25% 18%,white 3%,#36f1ff 24%,#009dff 54%,#084cca 80%);box-shadow:0 2px 0 #152060,0 0 0 2px #fff;animation:hop .42s ease-out alternate infinite}
+@keyframes hop{to{transform:translateY(-22px) rotate(40deg)}}
+p{font-size:16px;text-shadow:0 1px 2px #111c3f;text-align:center;max-width:86%}
+</style></head>
+<body><main>
+<canvas id="game" width="560" height="900" tabindex="0" aria-label="弹珠球球"></canvas>
+<section id="boot"><h1>弹珠<b>球球</b></h1><div class="track"><div id="fill"></div></div><p id="status" role="status">正在准备弹珠…</p></section>
+</main>
+<script>
+const canvas=document.getElementById("game"),boot=document.getElementById("boot"),statusText=document.getElementById("status");
+const loader=document.createElement("script");
+function fail(message){console.error(message);statusText.textContent="游戏加载失败，请使用支持 WebGL 2 的浏览器刷新重试。";}
+loader.src="Build/edf478d93c2a6ee6383561738859b674.loader.js";
+loader.onerror=fail;
+loader.onload=()=>createUnityInstance(canvas,{
+dataUrl:"Build/b5eaaa582efebb868c1efa98669d1927.data.unityweb",
+frameworkUrl:"Build/b3e875a016d27fd6aed236ca73640ac4.framework.js.unityweb",
+codeUrl:"Build/ffd093ca6999bbd626890fec1b1a694e.wasm.unityweb",
+streamingAssetsUrl:"StreamingAssets",
+companyName:"ReefLab",
+productName:"弹珠球球",
+productVersion:"1.0",
+devicePixelRatio:Math.min(2, window.devicePixelRatio || 1),
+autoSyncPersistentDataPath:true
+},progress=>{
+ const percent=Math.round(progress*100);
+ document.getElementById("fill").style.width=percent+"%";
+ statusText.textContent="正在加载 "+percent+"%";
+}).then(()=>{boot.style.opacity=0;boot.style.pointerEvents="none";setTimeout(()=>boot.remove(),400);canvas.focus();}).catch(fail);
+document.body.appendChild(loader);
+</script></body></html>
