@@ -33,19 +33,19 @@ svg{display:block;width:100%;height:100%}
 <section id="boot" aria-label="弹珠球球加载中">
 <div class="village">
 <svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
-  <image href="Opening/Logo.webp" x="38" y="70" width="865" height="313"/>
+  <image href="Opening/Logo.webp?v=c1a6d93fde" x="38" y="70" width="865" height="313"/>
   <image href="Opening/Glow.webp" x="115" y="1240" width="730" height="161"/>
   <image href="Opening/Cub.webp" x="-10" y="390" width="960" height="960"/>
   <image id="wave" href="Opening/Wave.webp" x="94" y="744" width="244" height="265"/>
   <g id="ball">
-    <image href="Opening/StarBall.webp" x="600" y="708" width="244" height="206"/>
+    <image href="Opening/StarBall.webp?v=0f0f33c078" x="600" y="708" width="244" height="206"/>
     <image href="Opening/Rays.webp" x="710" y="633" width="146" height="86"/>
   </g>
   <g id="meter" transform="translate(56 1498)">
     <image href="Opening/Track.webp" width="824" height="98"/>
     <clipPath id="progressClip"><rect id="fill" x="21" y="18" width="0" height="53"/></clipPath>
     <image href="Opening/Stripe.webp" x="21" y="18" width="782" height="53" clip-path="url(#progressClip)"/>
-    <image id="star" href="Opening/Cursor.webp" x="-20" y="3" width="82" height="82"/>
+    <image id="star" href="Opening/Cursor.webp?v=5674fdc2f4" x="-20" y="3" width="82" height="82"/>
     <text id="status" x="414" y="-32" role="status">加载中 0%</text>
   </g>
 </svg>
@@ -85,12 +85,12 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/80cddb817b45e49e5b35a58d91fc781b.loader.js";
+loader.src="Build/d68d2781c8fb12bbf2820941d1210ed6.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/07282d117f737b894274e92f34f4e528.data.unityweb",
-frameworkUrl:"Build/ee9b5edac77e5abe44500390d19a9163.framework.js.unityweb",
-codeUrl:"Build/aed89eaddb9d79d821dd1d62c225d886.wasm.unityweb",
+dataUrl:"Build/28c49009b775778d90ea2037783b29cf.data.unityweb",
+frameworkUrl:"Build/d3b7aa99d6ab287670dd104a2168b1fa.framework.js.unityweb",
+codeUrl:"Build/6eb1a5fd62c2ad4a2e5792437aaacbce.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
