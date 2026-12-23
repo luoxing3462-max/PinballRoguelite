@@ -7,25 +7,23 @@
 <title>弹珠球球</title>
 <meta name="description" content="和小熊一起挑战 20 关！蓄力发射，左右回击，收集闪亮的星星。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23d52625'/%3E%3Cpath d='M32 6 40 23 59 26 45 39 48 57 32 48 16 57 19 39 5 26 24 23Z' fill='%23ffdb35'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="Opening/Meadow.webp">
-<link rel="preload" as="image" href="Opening/Cub.webp">
+<link rel="preload" as="image" href="Opening/Village.png">
+<link rel="preload" as="image" href="Opening/Moko.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;font-family:system-ui,sans-serif}
 main{height:100vh;height:100dvh;position:relative;background:#21143c}
 canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #boot{position:absolute;inset:0;overflow:hidden;background:#85cdf7;transition:opacity .22s}
-#boot::before,.village{background:#85cdf7 url("Opening/Meadow.webp") center/cover no-repeat}
+#boot::before,.village{background:#85cdf7 url("Opening/Village.png") center/cover no-repeat}
 #boot::before{content:"";position:absolute;inset:-40px;filter:blur(22px) brightness(.72)}
 .village{position:relative;margin:auto;height:100%;max-width:68vh;max-width:68dvh;box-shadow:0 0 32px #442e3938;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 svg{display:block;width:100%;height:100%}
-#wave{transform-origin:277px 927px;animation:wave .8s ease-in-out infinite alternate}
 #ball{animation:bob 1.2s ease-in-out infinite alternate}
-@keyframes wave{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes bob{to{transform:translateY(-18px)}}
-@media(prefers-reduced-motion:reduce){#wave,#ball{animation:none}}
-#status{fill:#fff8e0;stroke:#63290e;stroke-width:7;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 2px #461b0bd0);text-anchor:middle;font-size:70px;font-weight:900}
+@media(prefers-reduced-motion:reduce){#ball{animation:none}}
+#status{fill:#54270d;stroke:#54270d;stroke-width:1;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:70px;font-weight:900}
 #failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
 </style></head>
 <body><main>
@@ -33,19 +31,18 @@ svg{display:block;width:100%;height:100%}
 <section id="boot" aria-label="弹珠球球加载中">
 <div class="village">
 <svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
-  <image href="Opening/Logo.webp?v=c1a6d93fde" x="38" y="70" width="865" height="313"/>
+  <image href="Opening/Walnut.png" x="-57" y="28" width="1056" height="352"/>
   <image href="Opening/Glow.webp" x="115" y="1240" width="730" height="161"/>
-  <image href="Opening/Cub.webp" x="-10" y="390" width="960" height="960"/>
-  <image id="wave" href="Opening/Wave.webp" x="94" y="744" width="244" height="265"/>
   <g id="ball">
-    <image href="Opening/StarBall.webp?v=0f0f33c078" x="600" y="708" width="244" height="206"/>
-    <image href="Opening/Rays.webp" x="710" y="633" width="146" height="86"/>
+    <svg x="-10" y="390" width="960" height="960" viewBox="1 0 1 1" overflow="hidden">
+      <image href="Opening/Moko.png" width="2" height="2"/>
+    </svg>
   </g>
-  <g id="meter" transform="translate(56 1498)">
+  <rect x="24" y="1378" width="893" height="242" rx="74" fill="#fff3db" stroke="#f1c588" stroke-width="14"/>  <g id="meter" transform="translate(56 1498)">
     <image href="Opening/Track.webp" width="824" height="98"/>
     <clipPath id="progressClip"><rect id="fill" x="21" y="18" width="0" height="53"/></clipPath>
     <image href="Opening/Stripe.webp" x="21" y="18" width="782" height="53" clip-path="url(#progressClip)"/>
-    <image id="star" href="Opening/Cursor.webp?v=5674fdc2f4" x="-20" y="3" width="82" height="82"/>
+    <image id="star" href="Opening/Cursor.webp" x="-20" y="3" width="82" height="82"/>
     <text id="status" x="414" y="-32" role="status">加载中 0%</text>
   </g>
 </svg>
@@ -85,12 +82,12 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/d68d2781c8fb12bbf2820941d1210ed6.loader.js";
+loader.src="Build/fa979be699b3c98128478fa4be16af0c.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/28c49009b775778d90ea2037783b29cf.data.unityweb",
-frameworkUrl:"Build/d3b7aa99d6ab287670dd104a2168b1fa.framework.js.unityweb",
-codeUrl:"Build/6eb1a5fd62c2ad4a2e5792437aaacbce.wasm.unityweb",
+dataUrl:"Build/ee4721baf1b4d3cd0443a369126ba942.data.unityweb",
+frameworkUrl:"Build/d400fc21468b63b64fc2b28291385081.framework.js.unityweb",
+codeUrl:"Build/8eaa62bc8e7c67ef43611ab15b106dbf.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
