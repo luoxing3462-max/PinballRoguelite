@@ -23,7 +23,7 @@ svg{display:block;width:100%;height:100%}
 #ball{animation:bob 1.2s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-18px)}}
 @media(prefers-reduced-motion:reduce){#ball{animation:none}}
-#status{fill:#54270d;stroke:#54270d;stroke-width:1;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:70px;font-weight:900}
+#status{fill:#37160d;stroke:#37160d;stroke-width:1;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:57px;font-weight:900}
 #failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
 </style></head>
 <body><main>
@@ -31,19 +31,27 @@ svg{display:block;width:100%;height:100%}
 <section id="boot" aria-label="弹珠球球加载中">
 <div class="village">
 <svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
-  <image href="Opening/Walnut.png" x="-57" y="28" width="1056" height="352"/>
-  <image href="Opening/Glow.webp" x="115" y="1240" width="730" height="161"/>
+  <image href="Opening/Walnut.png" x="-121.5" y="23.4" width="1184" height="394.667"/>
+  <image href="Opening/Glow.webp" x="138" y="1178" width="665" height="142"/>
   <g id="ball">
-    <svg x="-10" y="390" width="960" height="960" viewBox="1 0 1 1" overflow="hidden">
+    <svg x="40" y="431" width="850" height="850" viewBox="1 0 1 1" overflow="hidden">
       <image href="Opening/Moko.png" width="2" height="2"/>
     </svg>
   </g>
-  <rect x="24" y="1378" width="893" height="242" rx="74" fill="#fff3db" stroke="#f1c588" stroke-width="14"/>  <g id="meter" transform="translate(56 1498)">
-    <image href="Opening/Track.webp" width="824" height="98"/>
-    <clipPath id="progressClip"><rect id="fill" x="21" y="18" width="0" height="53"/></clipPath>
-    <image href="Opening/Stripe.webp" x="21" y="18" width="782" height="53" clip-path="url(#progressClip)"/>
-    <image id="star" href="Opening/Cursor.webp" x="-20" y="3" width="82" height="82"/>
-    <text id="status" x="414" y="-32" role="status">加载中 0%</text>
+  <defs>
+    <linearGradient id="paperTone" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#fbe8c5"/>
+    </linearGradient>
+  </defs>
+  <g id="meter" transform="translate(82 1471)">
+    <rect x="-48" y="-103" width="873" height="240" rx="78" fill="#795126" opacity=".28"/>
+    <rect x="-45" y="-103" width="867" height="234" rx="75" fill="url(#paperTone)" stroke="#edc286" stroke-width="6"/>
+    <rect x="-36" y="-95" width="849" height="214" rx="66" fill="none" stroke="#fff8e6" stroke-width="4"/>
+    <image href="Opening/Track.webp" width="777" height="94"/>
+    <clipPath id="progressClip"><rect id="fill" x="14" y="14" width="0" height="62"/></clipPath>
+    <image href="Opening/GoldFill.webp" x="14" y="14" width="749" height="62" clip-path="url(#progressClip)"/>
+    <image id="star" href="Opening/Cursor.webp" x="-11" y="-11" width="112" height="112"/>
+    <text id="status" x="388.5" y="-25" text-anchor="middle" role="status">加载中 0%</text>
   </g>
 </svg>
 <div id="failure" role="alert" hidden>游戏加载失败，请检查网络并使用支持 WebGL 2 的浏览器刷新重试。</div>
@@ -57,8 +65,8 @@ function advance(value){
   const next=Math.floor(value);
   if(next<=percent)return;
   percent=next;
-  fill.setAttribute("width",782*percent/100);
-  star.setAttribute("x",782*percent/100-20);
+  fill.setAttribute("width",749*percent/100);
+  star.setAttribute("x",-11+687*percent/100);
   statusText.textContent=(percent===100?"加载完成 ":"加载中 ")+percent+"%";
 }
 function reveal(){
@@ -82,12 +90,12 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/c76dd7f78545716eb05212e05353b114.loader.js";
+loader.src="Build/54df5ba99b8736e7eba3f62a874f22fc.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/cdd9effcce83e9ae5f40bed7f6f23791.data.unityweb",
-frameworkUrl:"Build/bbc144418353ef29c0ca849b4d234e18.framework.js.unityweb",
-codeUrl:"Build/700a6cc785fd316473f37ded6f55b713.wasm.unityweb",
+dataUrl:"Build/66d3a3651cb0bc3d9ef9731456223375.data.unityweb",
+frameworkUrl:"Build/94e5ace096b5129cf7f80c623c7be289.framework.js.unityweb",
+codeUrl:"Build/829381ae501d87b07a3d4722ce13df18.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
