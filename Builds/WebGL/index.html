@@ -8,7 +8,7 @@
 <meta name="description" content="和小熊一起挑战 20 关！蓄力发射，左右回击，收集闪亮的星星。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23d52625'/%3E%3Cpath d='M32 6 40 23 59 26 45 39 48 57 32 48 16 57 19 39 5 26 24 23Z' fill='%23ffdb35'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="Opening/Village.png">
-<link rel="preload" as="image" href="Opening/Moko.png">
+<link rel="preload" as="script" href="Opening/Pocket.js">
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;font-family:system-ui,sans-serif}
@@ -20,9 +20,6 @@ canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none
 .village{position:relative;margin:auto;height:100%;max-width:68vh;max-width:68dvh;box-shadow:0 0 32px #442e3938;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 svg{display:block;width:100%;height:100%}
-#ball{animation:bob 1.2s ease-in-out infinite alternate}
-@keyframes bob{to{transform:translateY(-18px)}}
-@media(prefers-reduced-motion:reduce){#ball{animation:none}}
 #status{fill:#37160d;stroke:#37160d;stroke-width:1;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:57px;font-weight:900}
 #failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
 </style></head>
@@ -33,11 +30,7 @@ svg{display:block;width:100%;height:100%}
 <svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
   <image href="Opening/Walnut.png" x="-121.5" y="23.4" width="1184" height="394.667"/>
   <image href="Opening/Glow.webp" x="138" y="1178" width="665" height="142"/>
-  <g id="ball">
-    <svg x="40" y="431" width="850" height="850" viewBox="1 0 1 1" overflow="hidden">
-      <image href="Opening/Moko.png" width="2" height="2"/>
-    </svg>
-  </g>
+  <g id="pocket" transform="translate(465 1226.6) scale(122.478)"></g>
   <defs>
     <linearGradient id="paperTone" x2="0%" y2="100%">
       <stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#fbe8c5"/>
@@ -57,6 +50,7 @@ svg{display:block;width:100%;height:100%}
 <div id="failure" role="alert" hidden>游戏加载失败，请检查网络并使用支持 WebGL 2 的浏览器刷新重试。</div>
 </div></section>
 </main>
+<script src="Opening/Pocket.js"></script>
 <script>
 const canvas=document.getElementById("game"), boot=document.getElementById("boot");
 const fill=document.getElementById("fill"), star=document.getElementById("star"), statusText=document.getElementById("status");
@@ -90,12 +84,12 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/54df5ba99b8736e7eba3f62a874f22fc.loader.js";
+loader.src="Build/25e3045e456f106cd4c018fa04aa4cc7.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/66d3a3651cb0bc3d9ef9731456223375.data.unityweb",
-frameworkUrl:"Build/94e5ace096b5129cf7f80c623c7be289.framework.js.unityweb",
-codeUrl:"Build/829381ae501d87b07a3d4722ce13df18.wasm.unityweb",
+dataUrl:"Build/dc847efdb8a2eef6f59ef154fdcc0c5b.data.unityweb",
+frameworkUrl:"Build/31fadafb3df44c018f3a772559b20072.framework.js.unityweb",
+codeUrl:"Build/f2a788e4f612e2c68f848dc493690ca6.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
