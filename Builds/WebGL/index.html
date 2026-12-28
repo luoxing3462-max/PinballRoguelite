@@ -1,76 +1,86 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta name="reef-revision" content="d3c9527">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#66c5fb">
 <title>弹珠球球</title>
-<meta name="description" content="和小熊一起挑战 20 关！蓄力发射，左右回击，收集闪亮的星星。">
+<meta name="description" content="和小熊一起挑战 40 关！蓄力发射，左右回击，收集闪亮的星星。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23d52625'/%3E%3Cpath d='M32 6 40 23 59 26 45 39 48 57 32 48 16 57 19 39 5 26 24 23Z' fill='%23ffdb35'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="Opening/Village.png">
+<link rel="preload" as="image" href="Opening/Kitchen.png">
 <link rel="preload" as="script" href="Opening/Pocket.js">
+<link rel="preload" as="font" href="Opening/FZCuYuan-Loading.woff" type="font/woff" crossorigin>
 <style>
+@font-face{font-family:FZCuYuan;src:url("Opening/FZCuYuan-Loading.woff") format("woff");font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;font-family:system-ui,sans-serif}
+body{margin:0;overflow:hidden;font-family:FZCuYuan,sans-serif;font-synthesis:none}
 main{height:100vh;height:100dvh;position:relative;background:#21143c}
 canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
-#boot{position:absolute;inset:0;overflow:hidden;background:#85cdf7;transition:opacity .22s}
-#boot::before,.village{background:#85cdf7 url("Opening/Village.png") center/cover no-repeat}
+#boot{position:absolute;inset:0;overflow:hidden;background:#a66a49;transition:opacity .22s}
+#boot::before{background:#a66a49 url("Opening/Kitchen.png") center/cover no-repeat}
 #boot::before{content:"";position:absolute;inset:-40px;filter:blur(22px) brightness(.72)}
-.village{position:relative;margin:auto;height:100%;max-width:68vh;max-width:68dvh;box-shadow:0 0 32px #442e3938;
+.village{position:relative;margin:auto;height:100%;max-width:100%;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-svg{display:block;width:100%;height:100%}
-#status{fill:#37160d;stroke:#37160d;stroke-width:1;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:57px;font-weight:900}
+#stage{display:block;width:100%;height:100%;overflow:visible}
+#status{fill:#60240b;stroke:#60240b;stroke-width:2;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:39px}
 #failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
 </style></head>
 <body><main>
 <canvas id="game" width="560" height="900" tabindex="0" aria-label="弹珠球球"></canvas>
 <section id="boot" aria-label="弹珠球球加载中">
 <div class="village">
-<svg viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
-  <image href="Opening/Walnut.png" x="-121.5" y="23.4" width="1184" height="394.667"/>
-  <image href="Opening/Glow.webp" x="138" y="1178" width="665" height="142"/>
-  <g id="pocket" transform="translate(465 1226.6) scale(122.478)"></g>
-  <defs>
-    <linearGradient id="paperTone" x2="0%" y2="100%">
-      <stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#fbe8c5"/>
-    </linearGradient>
-  </defs>
-  <g id="meter" transform="translate(82 1471)">
-    <rect x="-48" y="-103" width="873" height="240" rx="78" fill="#795126" opacity=".28"/>
-    <rect x="-45" y="-103" width="867" height="234" rx="75" fill="url(#paperTone)" stroke="#edc286" stroke-width="6"/>
-    <rect x="-36" y="-95" width="849" height="214" rx="66" fill="none" stroke="#fff8e6" stroke-width="4"/>
-    <image href="Opening/Track.webp" width="777" height="94"/>
-    <clipPath id="progressClip"><rect id="fill" x="14" y="14" width="0" height="62"/></clipPath>
-    <image href="Opening/GoldFill.webp" x="14" y="14" width="749" height="62" clip-path="url(#progressClip)"/>
-    <image id="star" href="Opening/Cursor.webp" x="-11" y="-11" width="112" height="112"/>
-    <text id="status" x="388.5" y="-25" text-anchor="middle" role="status">加载中 0%</text>
-  </g>
+<svg id="stage" viewBox="0 0 941 1672" xmlns="http://www.w3.org/2000/svg">
+  <svg id="wood" x="0" y="1671" width="941" height="300" viewBox="0 1450 941 220" preserveAspectRatio="none">
+    <image href="Opening/Kitchen.png" width="941" height="1672"/>
+  </svg>
+  <image href="Opening/Kitchen.png" width="941" height="1672"/>
+  <svg id="arch" width="941" height="46" viewBox="0 0 941 46" preserveAspectRatio="none">
+    <image href="Opening/Sign.png" width="941" height="454"/>
+  </svg>
+  <svg y="46" width="941" height="408" viewBox="0 46 941 408">
+    <image href="Opening/Sign.png" width="941" height="454"/>
+  </svg>
+  <g id="pocket"></g>
+  <defs><radialGradient id="rallyShadow">
+    <stop stop-color="#91390a" stop-opacity=".52"/><stop offset="1" stop-color="#91390a" stop-opacity="0"/>
+  </radialGradient></defs>
+  <g id="meter" transform="translate(0 1250)"></g>
 </svg>
 <div id="failure" role="alert" hidden>游戏加载失败，请检查网络并使用支持 WebGL 2 的浏览器刷新重试。</div>
 </div></section>
 </main>
 <script src="Opening/Pocket.js"></script>
+<script src="Opening/Rally.js"></script>
 <script>
 const canvas=document.getElementById("game"), boot=document.getElementById("boot");
-const fill=document.getElementById("fill"), star=document.getElementById("star"), statusText=document.getElementById("status");
-let percent=0, playerReady=false, sceneReady=false;
-function advance(value){
-  const next=Math.floor(value);
-  if(next<=percent)return;
-  percent=next;
-  fill.setAttribute("width",749*percent/100);
-  star.setAttribute("x",-11+687*percent/100);
-  statusText.textContent=(percent===100?"加载完成 ":"加载中 ")+percent+"%";
+const stage=document.getElementById("stage");
+function fitOpening(){
+  const rect=stage.getBoundingClientRect();
+  const unit=Math.min(rect.width/941,rect.height/1672);
+  if(!unit)return;
+  const spare=Math.max(0,rect.height/unit-1672), top=spare*.14;
+  stage.setAttribute("viewBox",[0,-top,941,1672+spare].join(" "));
+  const arch=document.getElementById("arch"), extra=top+rect.top/unit;
+  arch.setAttribute("y",-extra);
+  arch.setAttribute("height",46+extra);
+  document.getElementById("wood").setAttribute("height",300+spare);
+  document.getElementById("meter").setAttribute("transform","translate(0 "+(1250+.52*spare)+")");
 }
+fitOpening();
+const watcher=new ResizeObserver(fitOpening);
+watcher.observe(stage);
+let playerReady=false, sceneReady=false;
+const advance=openingRally(document.getElementById("meter"),finishOpening);
 function reveal(){
-  if(!playerReady || !sceneReady)return;
+  if(playerReady && sceneReady) advance(100);
+}
+function finishOpening(){
   delete canvas.reefBootProgress;
-  advance(100);
   // Allow the first lobby frame to reach the canvas before fading the shared overlay.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     boot.style.opacity=0;
-    setTimeout(()=>{boot.remove(); canvas.focus();},240);
+    setTimeout(()=>{watcher.disconnect();boot.remove(); canvas.focus();},240);
   }));
 }
 canvas.reefBootProgress=ready=>{
@@ -84,12 +94,12 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/25e3045e456f106cd4c018fa04aa4cc7.loader.js";
+loader.src="Build/86afbbc5046920f90a6b0fa9bcf19364.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/dc847efdb8a2eef6f59ef154fdcc0c5b.data.unityweb",
-frameworkUrl:"Build/31fadafb3df44c018f3a772559b20072.framework.js.unityweb",
-codeUrl:"Build/f2a788e4f612e2c68f848dc493690ca6.wasm.unityweb",
+dataUrl:"Build/a209a96a1f6e9eee7ededbbd68110233.data.unityweb",
+frameworkUrl:"Build/d45776b240fd418cae8ca17c239230af.framework.js.unityweb",
+codeUrl:"Build/d9c63de8c58fb3b9b4a3e2be17eb7318.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",

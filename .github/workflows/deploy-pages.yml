@@ -35,9 +35,9 @@ jobs:
           shopt -s nullglob
           for first in *.data.unityweb.part0; do
             data="${first%.part0}"
-            cat "$first" "$data.part1" > "$data"
+            cat "$data".part[0-9] > "$data"
             sha256sum --check "$data.sha256"
-            rm -- "$first" "$data.part1" "$data.sha256"
+            rm -- "$data".part[0-9] "$data.sha256"
           done
       - name: Upload WebGL build
         uses: actions/upload-pages-artifact@v3
