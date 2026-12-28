@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta name="reef-revision" content="d3c9527">
+<meta name="reef-revision" content="ios40">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#66c5fb">
@@ -24,7 +24,8 @@ canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #stage{display:block;width:100%;height:100%;overflow:visible}
 #status{fill:#60240b;stroke:#60240b;stroke-width:2;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;font-size:39px}
-#failure{position:absolute;bottom:6%;left:5%;width:90%;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
+#failure{position:absolute;bottom:6%;left:5%;width:90%;box-sizing:border-box;padding:1em;border-radius:1em;background:#fff6de;color:#642f16;text-align:center}
+#retry{display:block;margin:12px auto 0;border:none;border-radius:2em;padding:.6em 1.5em;background:#ffcb26;color:#642f16;font:inherit}
 </style></head>
 <body><main>
 <canvas id="game" width="560" height="900" tabindex="0" aria-label="弹珠球球"></canvas>
@@ -47,13 +48,34 @@ canvas,#boot{display:block;width:100%;height:100%;outline:none;touch-action:none
   </radialGradient></defs>
   <g id="meter" transform="translate(0 1250)"></g>
 </svg>
-<div id="failure" role="alert" hidden>游戏加载失败，请检查网络并使用支持 WebGL 2 的浏览器刷新重试。</div>
+<div id="failure" role="alert" hidden><span id="reason">游戏加载失败，请检查网络后重试。</span><button type="button" id="retry">重新加载</button></div>
 </div></section>
 </main>
 <script src="Opening/Pocket.js"></script>
 <script src="Opening/Rally.js"></script>
 <script>
 const canvas=document.getElementById("game"), boot=document.getElementById("boot");
+// A tab killed during startup can be restored by iOS without a JS error.
+// Keep the guard per tab and independent of the player's save.
+const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const bootKey="reef.pendingWebBoot.v2";
+let previous=0, lowMemory=false;
+function markBoot(value){
+  try{
+    if(value) sessionStorage.setItem(bootKey,String(value));
+    else sessionStorage.removeItem(bootKey);
+  }catch{}
+}
+if(appleMobile){
+  try{previous=Number(sessionStorage.getItem(bootKey))||0;}catch{}
+}
+const interrupted=previous>0 && Date.now()-previous<300000;
+lowMemory=previous<0;
+document.getElementById("retry").onclick=()=>{
+  markBoot(appleMobile ? -1 : 0);
+  location.reload();
+};
 const stage=document.getElementById("stage");
 function fitOpening(){
   const rect=stage.getBoundingClientRect();
@@ -71,11 +93,12 @@ fitOpening();
 const watcher=new ResizeObserver(fitOpening);
 watcher.observe(stage);
 let playerReady=false, sceneReady=false;
-const advance=openingRally(document.getElementById("meter"),finishOpening);
+const advance=interrupted ? ()=>{} : openingRally(document.getElementById("meter"),finishOpening);
 function reveal(){
   if(playerReady && sceneReady) advance(100);
 }
 function finishOpening(){
+  markBoot(0);
   delete canvas.reefBootProgress;
   // Allow the first lobby frame to reach the canvas before fading the shared overlay.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -90,6 +113,7 @@ canvas.reefBootProgress=ready=>{
 };
 const loader=document.createElement("script");
 function fail(message){
+  markBoot(0);
   console.error(message);
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
@@ -97,15 +121,22 @@ function fail(message){
 loader.src="Build/86afbbc5046920f90a6b0fa9bcf19364.loader.js";
 loader.onerror=fail;
 loader.onload=()=>createUnityInstance(canvas,{
-dataUrl:"Build/a209a96a1f6e9eee7ededbbd68110233.data.unityweb",
+dataUrl:"Build/6965d4d8688ee8b927b9f002c1eb6595.data",
 frameworkUrl:"Build/d45776b240fd418cae8ca17c239230af.framework.js.unityweb",
 codeUrl:"Build/d9c63de8c58fb3b9b4a3e2be17eb7318.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
 productVersion:"1.0",
-devicePixelRatio:Math.min(2, window.devicePixelRatio || 1),
+devicePixelRatio:Math.min(appleMobile ? (lowMemory ? 1 : 1.5) : 2, window.devicePixelRatio || 1),
+cacheControl:url=>appleMobile && url.includes(".data") ? "no-store" : "must-revalidate",
 autoSyncPersistentDataPath:true
 },progress=>advance(progress*95)).then(()=>{playerReady=true;reveal();}).catch(fail);
-document.body.appendChild(loader);
+if(interrupted){
+  document.getElementById("reason").textContent="上次加载中断，点击下方按钮以低内存模式重试。";
+  document.getElementById("failure").hidden=false;
+}else{
+  if(appleMobile)markBoot(Date.now());
+  document.body.appendChild(loader);
+}
 </script></body></html>
