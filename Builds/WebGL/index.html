@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta name="reef-revision" content="reef010-r49">
+<meta name="reef-revision" content="reef010-r51">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#66c5fb">
@@ -101,10 +101,10 @@ function progress(value){
   document.getElementById("failure").hidden=true;
   // A slow connection or an engine stall can be retried without clearing saves.
   watchdog=setTimeout(()=>{
-    if(finished || document.hidden)return;
+    if(finished)return;
     document.getElementById("reason").textContent="加载较慢，可继续等待或重新加载。已缓存的资源会保留。";
     document.getElementById("failure").hidden=false;
-  },45000);
+  },25000);
   advance(value);
 }
 const advance=interrupted ? ()=>{} : openingRally(document.getElementById("meter"),finishOpening);
@@ -132,7 +132,7 @@ canvas.reefBootProgress=ready=>{
   sceneReady=ready>=1;
   reveal();
 };
-const loader=document.createElement("script");
+window.addEventListener("reef-data-progress",event=>progress(2+74*event.detail));
 window.addEventListener("reef-download-failed",()=>fail("Resource download interrupted"),{once:true});
 function fail(message){
   if(finished)return;
@@ -144,25 +144,48 @@ function fail(message){
   document.getElementById("meter").style.display="none";
   document.getElementById("failure").hidden=false;
 }
-loader.src="Build/e2619fc12ddc4d95bbdd967ab04fcdf3.loader.js";
-loader.onerror=fail;
-loader.onload=()=>createUnityInstance(canvas,{
+function loadPlayer(attempt=0){
+  const loader=document.createElement("script");
+  const timer=setTimeout(retry,15000);
+  function retry(){
+    clearTimeout(timer);
+    loader.onload=loader.onerror=null;
+    loader.remove();
+    if(finished)return;
+    if(attempt<2)loadPlayer(attempt+1);
+    else fail("Unity loader unavailable");
+  }
+  loader.src="Build/2d083cc20ebe4a9b702ebc3e6bdada6f.loader.js"+(attempt?"?retry="+attempt:"");
+  loader.onerror=retry;
+  loader.onload=()=>{
+    if(typeof window.createUnityInstance!=="function")return retry();
+    clearTimeout(timer);
+    progress(2);
+    startPlayer().catch(fail);
+  };
+  document.body.appendChild(loader);
+}
+async function startPlayer(){
+  await window.createUnityInstance(canvas,{
 dataUrl:"Build/WebGL.data",
-frameworkUrl:"Build/7e89995c74d1e56ee018cfb9c6df245b.framework.js.unityweb",
-codeUrl:"Build/c6f8cc861712ee994ceef1291cfcd9eb.wasm.unityweb",
+frameworkUrl:"Build/05fcdc07dbd5c945eec8bec1cb0eb5ba.framework.js.unityweb",
+codeUrl:"Build/794d1afb8073c04dbf79da7fc35dc967.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
 productVersion:"1.0",
 devicePixelRatio:Math.min(appleMobile ? (lowMemory ? 1 : 1.5) : 2, window.devicePixelRatio || 1),
 autoSyncPersistentDataPath:true
-},value=>progress(value*95)).then(()=>{playerReady=true;reveal();}).catch(fail);
+  },value=>progress(value*95));
+  playerReady=true;
+  reveal();
+}
 if(interrupted){
   document.getElementById("reason").textContent="上次加载中断，点击下方按钮以低内存模式重试。";
   document.getElementById("failure").hidden=false;
 }else{
   if(appleMobile)markBoot(Date.now());
   progress(0);
-  document.body.appendChild(loader);
+  loadPlayer();
 }
 </script></body></html>
