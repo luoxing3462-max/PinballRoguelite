@@ -1,6 +1,6 @@
 # 弹珠球球
 
-[打开游戏](https://luoxing3462-max.github.io/PinballRoguelite/?v=reef010-r52)
+[打开游戏](https://luoxing3462-max.github.io/PinballRoguelite/?v=reef010-r53)
 
 在浏览器中直接游玩，手机竖屏体验更佳。首次打开需要下载游戏资源。若没有声音，轻触游戏区域后检查主页右上角的声音设置。
 
