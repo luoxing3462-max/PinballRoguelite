@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta name="reef-revision" content="reef010-r54">
+<meta name="reef-revision" content="reef010-r55">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#66c5fb">
@@ -155,7 +155,7 @@ function loadPlayer(attempt=0){
     if(attempt<2)loadPlayer(attempt+1);
     else fail("Unity loader unavailable");
   }
-  loader.src="Build/257ee02ee73426fa2c297bf956755593.loader.js"+(attempt?"?retry="+attempt:"");
+  loader.src="Build/05211224733472c25a2af6349d749c33.loader.js"+(attempt?"?retry="+attempt:"");
   loader.onerror=retry;
   loader.onload=()=>{
     if(typeof window.createUnityInstance!=="function")return retry();
@@ -168,8 +168,8 @@ function loadPlayer(attempt=0){
 async function startPlayer(){
   await window.createUnityInstance(canvas,{
 dataUrl:"Build/WebGL.data",
-frameworkUrl:"Build/95e774f414a04fbba57bba683debac60.framework.js.unityweb",
-codeUrl:"Build/bdcf9211f9c8b099fe46738243cd2d11.wasm.unityweb",
+frameworkUrl:"Build/fb9a4586285ae8757b0d9823d44b40b3.framework.js.unityweb",
+codeUrl:"Build/d84520fe85b23c2f6460c2544ac843cf.wasm.unityweb",
 streamingAssetsUrl:"StreamingAssets",
 companyName:"ReefLab",
 productName:"弹珠球球",
